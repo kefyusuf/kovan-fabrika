@@ -1,4 +1,4 @@
-"""SBOM tohumu testleri (SPDX 2.3)."""
+"""SBOM seed tests (SPDX 2.3)."""
 
 from __future__ import annotations
 
@@ -10,57 +10,57 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from sbom import spdx_uret, repo_tara  # noqa: E402
+from sbom import build_spdx, scan_repo  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent / "ornek-repo"
 
 
 class SbomTest(unittest.TestCase):
-    def test_ornek_repo_gecerli_spdx(self):
-        d = spdx_uret(REPO)
-        self.assertEqual(d["spdxVersion"], "SPDX-2.3")
-        self.assertEqual(d["dataLicense"], "CC0-1.0")
-        self.assertEqual(d["SPDXID"], "SPDXRef-DOCUMENT")
+    def test_example_repo_valid_spdx(self):
+        doc = build_spdx(REPO)
+        self.assertEqual(doc["spdxVersion"], "SPDX-2.3")
+        self.assertEqual(doc["dataLicense"], "CC0-1.0")
+        self.assertEqual(doc["SPDXID"], "SPDXRef-DOCUMENT")
 
-    def test_stdlib_ve_yerel_paket_girmez(self):
-        d = spdx_uret(REPO)
-        # Yalnızca kök paket girer; stdlib/yerel modüller notlar'da.
-        adlar = [p["name"] for p in d["packages"]]
-        self.assertEqual(adlar, ["ornek-repo"])
-        self.assertIn("sicaklik", d["notlar"]["yerel_moduller"])
-        self.assertIn("unittest", d["notlar"]["stdlib_importlar"])
+    def test_stdlib_and_local_packages_excluded(self):
+        doc = build_spdx(REPO)
+        # Only the root package enters; stdlib/local modules are listed under notlar.
+        names = [pkg["name"] for pkg in doc["packages"]]
+        self.assertEqual(names, ["ornek-repo"])
+        self.assertIn("sicaklik", doc["notlar"]["yerel_moduller"])
+        self.assertIn("unittest", doc["notlar"]["stdlib_importlar"])
 
-    def test_lock_sürümleri_öncelikli(self):
+    def test_lock_versions_take_priority(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp) / "mini"
             repo.mkdir()
             (repo / "app.py").write_text("import yaml\n", encoding="utf-8")
             (repo / "requirements.txt").write_text("pyyaml==9.9.9\n", encoding="utf-8")
-            d = spdx_uret(repo)
-            p = next(p for p in d["packages"] if p["name"] == "yaml")
-            self.assertEqual(p["versionInfo"], "9.9.9")
+            doc = build_spdx(repo)
+            pkg = next(p for p in doc["packages"] if p["name"] == "yaml")
+            self.assertEqual(pkg["versionInfo"], "9.9.9")
 
-    def test_ucuncu_taraf_paket_girer(self):
+    def test_third_party_package_included(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp) / "mini"
             repo.mkdir()
             (repo / "app.py").write_text("import yaml\n", encoding="utf-8")
-            d = spdx_uret(repo)
-            adlar = [p["name"] for p in d["packages"]]
-            self.assertIn("yaml", adlar)
-            self.assertTrue(any(r["relatedSpdxElement"].endswith("yaml") for r in d["relationships"]))
+            doc = build_spdx(repo)
+            names = [pkg["name"] for pkg in doc["packages"]]
+            self.assertIn("yaml", names)
+            self.assertTrue(any(r["relatedSpdxElement"].endswith("yaml") for r in doc["relationships"]))
 
-    def test_local_modul_ucuncu_taraf_sayilmaz(self):
+    def test_local_module_not_counted_as_third_party(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp) / "mini"
             repo.mkdir()
             (repo / "yardimci.py").write_text("X = 1\n", encoding="utf-8")
             (repo / "app.py").write_text("import yardimci\n", encoding="utf-8")
-            adlar = [p["name"] for p in spdx_uret(repo)["packages"]]
-            self.assertEqual(adlar, ["mini"])  # yalnızca kök
+            names = [pkg["name"] for pkg in build_spdx(repo)["packages"]]
+            self.assertEqual(names, ["mini"])  # root only
 
-    def test_kok_paket_supplier_dolu(self):
-        """NTIA minimum öğeleri: kök bileşen + supplier + ilişkiler."""
+    def test_root_package_supplier_filled(self):
+        """NTIA minimum elements: root component + supplier + relationships."""
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp) / "kovan-fabrika"
             repo.mkdir()
@@ -69,56 +69,56 @@ class SbomTest(unittest.TestCase):
                 '[project]\nname = "kovan-fabrika"\nversion = "0.2.1"\n',
                 encoding="utf-8",
             )
-            d = spdx_uret(repo)
-            kok = next(
-                p for p in d["packages"] if p["SPDXID"] == "SPDXRef-Package-hedef-proje"
+            doc = build_spdx(repo)
+            root = next(
+                p for p in doc["packages"] if p["SPDXID"] == "SPDXRef-Package-hedef-proje"
             )
-            self.assertEqual(kok["name"], "kovan-fabrika")
-            self.assertEqual(kok["versionInfo"], "0.2.1")
-            self.assertEqual(kok["supplier"], "Organization: KOVAN projesi")
-            self.assertEqual(kok["licenseDeclared"], "Apache-2.0")
-            ucuncu = next(p for p in d["packages"] if p["name"] == "yaml")
-            self.assertEqual(ucuncu["supplier"], "NOASSERTION")
+            self.assertEqual(root["name"], "kovan-fabrika")
+            self.assertEqual(root["versionInfo"], "0.2.1")
+            self.assertEqual(root["supplier"], "Organization: KOVAN projesi")
+            self.assertEqual(root["licenseDeclared"], "Apache-2.0")
+            third_party = next(p for p in doc["packages"] if p["name"] == "yaml")
+            self.assertEqual(third_party["supplier"], "NOASSERTION")
             self.assertTrue(
                 any(
                     r["relationshipType"] == "DESCRIBES"
                     and r["relatedSpdxElement"] == "SPDXRef-Package-hedef-proje"
-                    for r in d["relationships"]
+                    for r in doc["relationships"]
                 )
             )
             self.assertTrue(
                 any(
                     r["relationshipType"] == "DEPENDS_ON"
                     and r["relatedSpdxElement"].endswith("yaml")
-                    for r in d["relationships"]
+                    for r in doc["relationships"]
                 )
             )
 
-    def test_kok_paket_pyproject_yok_noassertion(self):
+    def test_root_package_without_pyproject_is_noassertion(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp) / "orn"
             repo.mkdir()
-            kok = next(
-                p for p in spdx_uret(repo)["packages"]
+            root = next(
+                p for p in build_spdx(repo)["packages"]
                 if p["SPDXID"] == "SPDXRef-Package-hedef-proje"
             )
-            self.assertEqual(kok["name"], "orn")
-            self.assertEqual(kok["versionInfo"], "NOASSERTION")
-            self.assertEqual(kok["supplier"], "NOASSERTION")
+            self.assertEqual(root["name"], "orn")
+            self.assertEqual(root["versionInfo"], "NOASSERTION")
+            self.assertEqual(root["supplier"], "NOASSERTION")
 
-    def test_cikti_dosyasi_yazar(self):
+    def test_output_file_written(self):
         with tempfile.TemporaryDirectory() as tmp:
-            cikti = Path(tmp) / "sbom.json"
-            kod_ana = sbom_ana(cikti)
-            self.assertEqual(kod_ana, 0)
-            veri = json.loads(cikti.read_text(encoding="utf-8"))
-            self.assertEqual(veri["spdxVersion"], "SPDX-2.3")
+            output = Path(tmp) / "sbom.json"
+            code = _run_main(output)
+            self.assertEqual(code, 0)
+            data = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(data["spdxVersion"], "SPDX-2.3")
 
 
-def sbom_ana(cikti: Path) -> int:
-    from sbom import ana
+def _run_main(output: Path) -> int:
+    from sbom import main
 
-    return ana(["--repo", str(REPO), "--output", str(cikti)])
+    return main(["--repo", str(REPO), "--output", str(output)])
 
 
 if __name__ == "__main__":

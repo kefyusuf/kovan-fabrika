@@ -1,14 +1,14 @@
-"""KOVAN — SBOM tohumu (SPDX 2.3 JSON).
+"""KOVAN — SBOM seed (SPDX 2.3 JSON).
 
-Ölçülen şey: hedef depodaki .py dosyalarının import kökleri.
-- stdlib → SBOM'a girmez (Python çalışma zamanının parçası olarak not edilir);
-- depo-içi yerel modül → SBOM'a girmez;
-- üçüncü taraf → SPDX Package (kuruluysa sürümü, değilse NOASSERTION).
+What is measured: the import roots of the .py files in the target repo.
+- stdlib → does not enter the SBOM (noted as part of the Python runtime);
+- in-repo local module → does not enter the SBOM;
+- third party → SPDX Package (installed version if any, else NOASSERTION).
 
-Sınır: sürüm dosyadan değil, kurulu ortamdan okunur. S4'te lock dosyası
-(requirements/pyproject lock) bağlanacak.
+Limitation: the version is read from the installed environment, not from a
+file. S4 will connect a lock file (requirements/pyproject lock).
 
-Kullanim:
+Usage:
     python sbom.py --repo ornek-repo [--output sbom.json]
 """
 
@@ -27,67 +27,67 @@ import console
 
 console.prepare()
 
-ATLANAN_DIZINLER = {
+SKIPPED_DIRS = {
     ".git", "__pycache__", ".venv", "venv", "node_modules", "target",
     "runs", "vardiya-runs", ".secrets",
 }
 
 
-def _kok(modul: str) -> str:
-    return modul.split(".")[0]
+def _root(module: str) -> str:
+    return module.split(".")[0]
 
 
-def _import_kokleri(dosya: Path) -> set[str]:
+def _import_roots(path: Path) -> set[str]:
     try:
-        agac = ast.parse(dosya.read_text(encoding="utf-8", errors="replace"))
+        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
     except (SyntaxError, ValueError):
         return set()
-    kokler: set[str] = set()
-    for dugum in ast.walk(agac):
-        if isinstance(dugum, ast.Import):
-            kokler |= {_kok(a.name) for a in dugum.names}
-        elif isinstance(dugum, ast.ImportFrom) and dugum.module and dugum.level == 0:
-            kokler.add(_kok(dugum.module))
-    return kokler
+    roots: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            roots |= {_root(alias.name) for alias in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            roots.add(_root(node.module))
+    return roots
 
 
-def repo_tara(repo: Path) -> dict:
-    """Depoyu tarar: (üçüncü taraf importlar, yerel modüller)."""
+def scan_repo(repo: Path) -> dict:
+    """Scans the repo: returns (third-party imports, local modules)."""
     if not repo.is_dir():
         raise ValueError(f"repo yok: {repo}")
-    kokler: set[str] = set()
-    yerel: set[str] = set()
-    for dosya in repo.rglob("*.py"):
-        if any(par in ATLANAN_DIZINLER for par in dosya.parts):
+    roots: set[str] = set()
+    local: set[str] = set()
+    for path in repo.rglob("*.py"):
+        if any(part in SKIPPED_DIRS for part in path.parts):
             continue
-        yerel.add(dosya.stem)
-        if (dosya.parent / "__init__.py").exists():
-            yerel.add(dosya.parent.name)
-        kokler |= _import_kokleri(dosya)
-    ucuncu = sorted(m for m in kokler if m not in sys.stdlib_module_names and m not in yerel)
-    return {"ucuncu_taraf": ucuncu, "yerel": sorted(yerel), "tumu": sorted(kokler)}
+        local.add(path.stem)
+        if (path.parent / "__init__.py").exists():
+            local.add(path.parent.name)
+        roots |= _import_roots(path)
+    third_party = sorted(m for m in roots if m not in sys.stdlib_module_names and m not in local)
+    return {"third_party": third_party, "local": sorted(local), "all": sorted(roots)}
 
 
-def _dagitim_adlari(modul: str) -> list[str]:
+def _distribution_names(module: str) -> list[str]:
     try:
-        return im.packages_distributions().get(modul, [])
+        return im.packages_distributions().get(module, [])
     except Exception:  # noqa: BLE001
         return []
 
 
-def _surum(modul: str, kilit: dict[str, str] | None = None) -> str:
-    kilit = kilit or {}
-    anahtar = modul.lower().replace("_", "-")
-    if anahtar in kilit:
-        return kilit[anahtar]
-    for dist in _dagitim_adlari(modul):
-        k = dist.lower().replace("_", "-")
-        if k in kilit:
-            return kilit[k]
+def _version(module: str, lock: dict[str, str] | None = None) -> str:
+    lock = lock or {}
+    key = module.lower().replace("_", "-")
+    if key in lock:
+        return lock[key]
+    for dist in _distribution_names(module):
+        dist_key = dist.lower().replace("_", "-")
+        if dist_key in lock:
+            return lock[dist_key]
     try:
-        return im.version(modul)
-    except Exception:  # noqa: BLE001 — kurulmamış paket
-        for dist in _dagitim_adlari(modul):
+        return im.version(module)
+    except Exception:  # noqa: BLE001 — package not installed
+        for dist in _distribution_names(module):
             try:
                 return im.version(dist)
             except Exception:  # noqa: BLE001
@@ -95,71 +95,71 @@ def _surum(modul: str, kilit: dict[str, str] | None = None) -> str:
         return "NOASSERTION"
 
 
-def lock_sürümleri(repo: Path) -> dict[str, str]:
-    """requirements.txt / pyproject.toml'dan sabitlenmiş sürümleri okur."""
-    sürüm: dict[str, str] = {}
-    req = repo / "requirements.txt"
-    if req.exists():
-        for satir in req.read_text(encoding="utf-8", errors="replace").splitlines():
-            satir = satir.strip()
-            if not satir or satir.startswith(("#", "-")) or "==" not in satir:
+def lock_versions(repo: Path) -> dict[str, str]:
+    """Reads pinned versions from requirements.txt / pyproject.toml."""
+    versions: dict[str, str] = {}
+    requirements = repo / "requirements.txt"
+    if requirements.exists():
+        for line in requirements.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = line.strip()
+            if not line or line.startswith(("#", "-")) or "==" not in line:
                 continue
-            ad, ver = satir.split("==", 1)
-            sürüm[ad.strip().lower().replace("_", "-")] = ver.strip()
+            name, ver = line.split("==", 1)
+            versions[name.strip().lower().replace("_", "-")] = ver.strip()
     pyproject = repo / "pyproject.toml"
     if pyproject.exists():
         try:
             import tomllib
 
-            veri = tomllib.loads(pyproject.read_text(encoding="utf-8"))
-            for dep in (veri.get("project", {}) or {}).get("dependencies", []) or []:
+            data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+            for dep in (data.get("project", {}) or {}).get("dependencies", []) or []:
                 dep = dep.strip()
                 if "==" in dep:
-                    ad, ver = dep.split("==", 1)
-                    sürüm[ad.strip().lower().replace("_", "-")] = ver.strip()
-        except Exception:  # noqa: BLE001 — bozuk pyproject SBOM'u düşürmez
+                    name, ver = dep.split("==", 1)
+                    versions[name.strip().lower().replace("_", "-")] = ver.strip()
+        except Exception:  # noqa: BLE001 — a broken pyproject must not break the SBOM
             pass
-    return sürüm
+    return versions
 
 
-def _proje_kimligi(repo: Path) -> dict:
-    """Hedef projenin adı/sürümü — pyproject yoksa NOASSERTION."""
-    ad, surum = repo.name, "NOASSERTION"
+def _project_identity(repo: Path) -> dict:
+    """Name/version of the target project — NOASSERTION without pyproject."""
+    name, version = repo.name, "NOASSERTION"
     try:
-        metin = (repo / "pyproject.toml").read_text(encoding="utf-8")
-        m_ad = re.search(r'(?m)^\s*name\s*=\s*"([^"]+)"', metin)
-        m_sur = re.search(r'(?m)^\s*version\s*=\s*"([^"]+)"', metin)
-        if m_ad:
-            ad = m_ad.group(1)
-        if m_sur:
-            surum = m_sur.group(1)
+        text = (repo / "pyproject.toml").read_text(encoding="utf-8")
+        name_match = re.search(r'(?m)^\s*name\s*=\s*"([^"]+)"', text)
+        version_match = re.search(r'(?m)^\s*version\s*=\s*"([^"]+)"', text)
+        if name_match:
+            name = name_match.group(1)
+        if version_match:
+            version = version_match.group(1)
     except OSError:
         pass
-    return {"ad": ad, "surum": surum}
+    return {"name": name, "version": version}
 
 
-def spdx_uret(repo: Path) -> dict:
-    tarama = repo_tara(repo)
-    kilit = lock_sürümleri(repo)
-    simdi = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    kimlik = _proje_kimligi(repo)
-    kovan_mi = kimlik["ad"] == "kovan-fabrika"
-    kok_paket = {
-        "name": kimlik["ad"],
+def build_spdx(repo: Path) -> dict:
+    scan = scan_repo(repo)
+    lock = lock_versions(repo)
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    identity = _project_identity(repo)
+    is_kovan = identity["name"] == "kovan-fabrika"
+    root_package = {
+        "name": identity["name"],
         "SPDXID": "SPDXRef-Package-hedef-proje",
-        "versionInfo": kimlik["surum"],
-        "supplier": "Organization: KOVAN projesi" if kovan_mi else "NOASSERTION",
+        "versionInfo": identity["version"],
+        "supplier": "Organization: KOVAN projesi" if is_kovan else "NOASSERTION",
         "downloadLocation": "NOASSERTION",
         "filesAnalyzed": False,
-        "licenseConcluded": "Apache-2.0" if kovan_mi else "NOASSERTION",
-        "licenseDeclared": "Apache-2.0" if kovan_mi else "NOASSERTION",
+        "licenseConcluded": "Apache-2.0" if is_kovan else "NOASSERTION",
+        "licenseDeclared": "Apache-2.0" if is_kovan else "NOASSERTION",
         "copyrightText": "NOASSERTION",
     }
-    paketler = [
+    packages = [
         {
-            "name": m,
-            "SPDXID": f"SPDXRef-Package-{m}",
-            "versionInfo": _surum(m, kilit),
+            "name": name,
+            "SPDXID": f"SPDXRef-Package-{name}",
+            "versionInfo": _version(name, lock),
             "supplier": "NOASSERTION",
             "downloadLocation": "NOASSERTION",
             "filesAnalyzed": False,
@@ -167,7 +167,7 @@ def spdx_uret(repo: Path) -> dict:
             "licenseDeclared": "NOASSERTION",
             "copyrightText": "NOASSERTION",
         }
-        for m in tarama["ucuncu_taraf"]
+        for name in scan["third_party"]
     ]
     return {
         "spdxVersion": "SPDX-2.3",
@@ -175,47 +175,47 @@ def spdx_uret(repo: Path) -> dict:
         "SPDXID": "SPDXRef-DOCUMENT",
         "name": repo.name,
         "documentNamespace": f"https://kovan.local/spdx/{repo.name}",
-        "creationInfo": {"created": simdi, "creators": ["Tool: KOVAN-0.2"]},
-        "packages": [kok_paket] + paketler,
+        "creationInfo": {"created": now, "creators": ["Tool: KOVAN-0.2"]},
+        "packages": [root_package] + packages,
         "relationships": [
             {
                 "spdxElementId": "SPDXRef-DOCUMENT",
                 "relationshipType": "DESCRIBES",
-                "relatedSpdxElement": kok_paket["SPDXID"],
+                "relatedSpdxElement": root_package["SPDXID"],
             },
         ]
         + [
             {
-                "spdxElementId": kok_paket["SPDXID"],
+                "spdxElementId": root_package["SPDXID"],
                 "relationshipType": "DEPENDS_ON",
-                "relatedSpdxElement": p["SPDXID"],
+                "relatedSpdxElement": pkg["SPDXID"],
             }
-            for p in paketler
+            for pkg in packages
         ],
         "notlar": {
             "stdlib_importlar": sorted(
-                m for m in tarama["tumu"] if m in sys.stdlib_module_names
+                m for m in scan["all"] if m in sys.stdlib_module_names
             ),
-            "yerel_moduller": tarama["yerel"],
+            "yerel_moduller": scan["local"],
         },
     }
 
 
-def ana(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="KOVAN SBOM tohumu (SPDX 2.3)")
     parser.add_argument("--repo", required=True)
     parser.add_argument("--output", default="")
     args = parser.parse_args(argv)
 
-    dokuman = spdx_uret(Path(args.repo))
-    cikti = json.dumps(dokuman, ensure_ascii=False, indent=2)
+    document = build_spdx(Path(args.repo))
+    output = json.dumps(document, ensure_ascii=False, indent=2)
     if args.output:
-        Path(args.output).write_text(cikti, encoding="utf-8")
-        print(f"SBOM yazıldı: {args.output} ({len(dokuman['packages'])} paket)")
+        Path(args.output).write_text(output, encoding="utf-8")
+        print(f"SBOM yazıldı: {args.output} ({len(document['packages'])} paket)")
     else:
-        print(cikti)
+        print(output)
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(ana())
+    raise SystemExit(main())
