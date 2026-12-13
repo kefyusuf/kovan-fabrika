@@ -1,13 +1,15 @@
-"""KOVAN — S1 runbook tatbikatı (GOVERNANCE §8 koşulabilir hali).
+"""KOVAN — S1 runbook drill (the runnable form of GOVERNANCE §8).
 
-Dört adım:
-  A1 Normal koşu: kuyruk → kapasite → kapılar → defter.
-  A2 Defter doğrulama: hash zinciri sağlam, kayıt > 0.
-  A3 Durdurma: STOP dosyası → döngü "insan_durdurdu" ile çıkar.
-  A4 Geri alma: geçici klon kirletilir → depo başa döner, ağaç temiz.
+Five steps:
+  A1 Normal run: queue → capacity → gates → ledger.
+  A2 Ledger verification: hash chain intact, records > 0.
+  A3 Stopping: STOP file → the loop exits with "insan_durdurdu".
+  A5 Chaos: interruption → resume (the runner continues where it left off).
+  A4 Rollback: the temporary clone is dirtied → the repo returns to the
+     start, the tree is clean.
 
-Kullanim:
-    python drill.py            # PASS/FAIL tablosu
+Usage:
+    python drill.py            # PASS/FAIL table
     python drill.py --json
 """
 
@@ -35,48 +37,48 @@ BURASI = Path(__file__).resolve().parent
 BACKLOG = BURASI / "sample-backlog.yaml"
 
 
-def _adim(ad: str, gecti: bool, not_: str = "") -> dict:
-    return {"ad": ad, "gecti": bool(gecti), "not": not_}
+def _step(name: str, passed: bool, note: str = "") -> dict:
+    return {"ad": name, "gecti": bool(passed), "not": note}
 
 
 def _porcelain(repo: Path) -> str:
-    sonuc = subprocess.run(
+    result = subprocess.run(
         ["git", "-C", str(repo), "status", "--porcelain"],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
-    return sonuc.stdout.strip()
+    return result.stdout.strip()
 
 
-def tatbikat(repo: Path | None = None) -> dict:
-    hedef = repo or (BURASI / "ornek-repo")
-    adimlar: list[dict] = []
+def run_drill(repo: Path | None = None) -> dict:
+    target = repo or (BURASI / "ornek-repo")
+    steps: list[dict] = []
     tmp = Path(tempfile.mkdtemp(prefix="kovan-tatbikat-"))
     try:
-        # A1 — normal koşu
+        # A1 — normal run
         try:
             import kovan
 
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
-                kod = kovan.main(
+                code = kovan.main(
                     ["run", "--backlog", str(BACKLOG), "--out", str(tmp), "--run-id", "a1"]
                 )
-            ozet = json.loads((tmp / "a1" / "ozet.json").read_text(encoding="utf-8"))
-            adimlar.append(
-                _adim(
+            summary = json.loads((tmp / "a1" / "ozet.json").read_text(encoding="utf-8"))
+            steps.append(
+                _step(
                     "A1 normal koşu",
-                    kod == 0 and len(ozet.get("kabul", [])) >= 1,
-                    f"kabul={len(ozet.get('kabul', []))}",
+                    code == 0 and len(summary.get("kabul", [])) >= 1,
+                    f"kabul={len(summary.get('kabul', []))}",
                 )
             )
 
-            # A2 — defter doğrulama
-            ok, kayit, neden = Ledger(tmp / "a1" / "ledger.jsonl").verify()
-            adimlar.append(_adim("A2 defter doğrulama", ok and kayit > 0, f"{kayit} kayıt {neden}"))
-        except Exception as e:  # noqa: BLE001 — tatbikat hatayı da raporlar
-            adimlar.append(_adim("A1/A2 koşu", False, f"istisna: {e}"))
+            # A2 — ledger verification
+            ok, count, reason = Ledger(tmp / "a1" / "ledger.jsonl").verify()
+            steps.append(_step("A2 defter doğrulama", ok and count > 0, f"{count} kayıt {reason}"))
+        except Exception as e:  # noqa: BLE001 — the drill reports the error too
+            steps.append(_step("A1/A2 koşu", False, f"istisna: {e}"))
 
-        # A3 — durdurma
+        # A3 — stop
         try:
             import kovan
 
@@ -84,28 +86,28 @@ def tatbikat(repo: Path | None = None) -> dict:
             (tmp / "a3" / "STOP").write_text("tatbikat", encoding="utf-8")
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
-                kod = kovan.main(
+                code = kovan.main(
                     ["run", "--backlog", str(BACKLOG), "--out", str(tmp), "--run-id", "a3"]
                 )
-            ozet = json.loads((tmp / "a3" / "ozet.json").read_text(encoding="utf-8"))
-            adimlar.append(
-                _adim(
+            summary = json.loads((tmp / "a3" / "ozet.json").read_text(encoding="utf-8"))
+            steps.append(
+                _step(
                     "A3 durdurma",
-                    ozet.get("stopped") == "insan_durdurdu",
-                    f"stopped={ozet.get('stopped')}",
+                    summary.get("stopped") == "insan_durdurdu",
+                    f"stopped={summary.get('stopped')}",
                 )
             )
             (tmp / "a3" / "STOP").unlink(missing_ok=True)
         except Exception as e:  # noqa: BLE001
-            adimlar.append(_adim("A3 durdurma", False, f"istisna: {e}"))
+            steps.append(_step("A3 durdurma", False, f"istisna: {e}"))
 
-        # A5 — kaos: kesinti → resume (koşucu kaldığı yerden döner)
+        # A5 — chaos: interruption → resume (the runner continues where it left off)
         try:
-            adaylar = [
+            items = [
                 __import__("runner").Task("KA-1", "gorev bir", __import__("runner").ChangeClass.C1, estimate_tokens=1000),
                 __import__("runner").Task("KA-2", "gorev iki", __import__("runner").ChangeClass.C1, estimate_tokens=1000),
             ]
-            senaryo = {
+            script = {
                 "KA-1": [__import__("runner").Candidate("KA-1", 1000, signals={
                     "lint": True, "types": True, "tests": True, "provenance": True,
                     "review": True, "eval": 0.95, "cost_usd": 1.0})],
@@ -114,77 +116,77 @@ def tatbikat(repo: Path | None = None) -> dict:
                     "review": True, "eval": 0.95, "cost_usd": 1.0})],
             }
             a5 = tmp / "a5"
-            ilk = Loop(
+            first = Loop(
                 spec=Spec.defaults(),
-                adapter=ScriptedAdapter(senaryo),
+                adapter=ScriptedAdapter(script),
                 workdir=a5,
-                backlog=adaylar,
+                backlog=items,
             )
-            ilk.run(max_rounds=1)  # kaos: ilk turda kesilir (KA-1 kabul edilmiş)
-            ikinci = Loop(
+            first.run(max_rounds=1)  # chaos: cut after the first round (KA-1 accepted)
+            second = Loop(
                 spec=Spec.defaults(),
-                adapter=ScriptedAdapter(senaryo),
+                adapter=ScriptedAdapter(script),
                 workdir=a5,
-                backlog=adaylar,
+                backlog=items,
             )
-            ikinci.run(max_rounds=10, resume=True)
-            tamam = set(ikinci.report.accepted) == {"KA-1", "KA-2"}
-            adimlar.append(
-                _adim("A5 kaos/resume", tamam and ikinci.report.stopped == "is_kalmadi",
-                      f"resume kabul={len(ikinci.report.accepted)}")
+            second.run(max_rounds=10, resume=True)
+            complete = set(second.report.accepted) == {"KA-1", "KA-2"}
+            steps.append(
+                _step("A5 kaos/resume", complete and second.report.stopped == "is_kalmadi",
+                      f"resume kabul={len(second.report.accepted)}")
             )
         except Exception as e:  # noqa: BLE001
-            adimlar.append(_adim("A5 kaos/resume", False, f"istisna: {e}"))
+            steps.append(_step("A5 kaos/resume", False, f"istisna: {e}"))
 
-        # A4 — geri alma: geçici KLON kirletilir, gerçek depoya dokunulmaz
+        # A4 — rollback: the temporary CLONE is dirtied, the real repo is untouched
         try:
             import verify
 
-            klon = tmp / "a4-klon"
-            klonlama = subprocess.run(
-                ["git", "clone", "--quiet", str(hedef.resolve()), str(klon)],
+            clone = tmp / "a4-klon"
+            clone_result = subprocess.run(
+                ["git", "clone", "--quiet", str(target.resolve()), str(clone)],
                 capture_output=True, text=True, timeout=120,
             )
-            if klonlama.returncode != 0:
-                adimlar.append(_adim("A4 geri alma", False, "klon alınamadı"))
+            if clone_result.returncode != 0:
+                steps.append(_step("A4 geri alma", False, "klon alınamadı"))
             else:
-                sicaklik = klon / "sicaklik.py"
-                sicaklik.write_text(
-                    sicaklik.read_text(encoding="utf-8") + "\n# tatbikat kirliği\n",
+                temperature = clone / "sicaklik.py"
+                temperature.write_text(
+                    temperature.read_text(encoding="utf-8") + "\n# tatbikat kirliği\n",
                     encoding="utf-8",
                 )
                 buf = io.StringIO()
                 with contextlib.redirect_stdout(buf):
-                    kod = verify.main(["--repo", str(klon), "--rollback"])
-                temiz = _porcelain(klon) == ""
-                kirlik_gitti = "# tatbikat kirliği" not in sicaklik.read_text(encoding="utf-8")
-                adimlar.append(
-                    _adim("A4 geri alma", kod == 0 and temiz and kirlik_gitti,
-                          f"porcelain={'temiz' if temiz else 'kirli'}")
+                    code = verify.main(["--repo", str(clone), "--rollback"])
+                clean = _porcelain(clone) == ""
+                dirt_removed = "# tatbikat kirliği" not in temperature.read_text(encoding="utf-8")
+                steps.append(
+                    _step("A4 geri alma", code == 0 and clean and dirt_removed,
+                          f"porcelain={'temiz' if clean else 'kirli'}")
                 )
         except Exception as e:  # noqa: BLE001
-            adimlar.append(_adim("A4 geri alma", False, f"istisna: {e}"))
+            steps.append(_step("A4 geri alma", False, f"istisna: {e}"))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-    return {"adimlar": adimlar, "gecildi": all(a["gecti"] for a in adimlar)}
+    return {"adimlar": steps, "gecildi": all(step["gecti"] for step in steps)}
 
 
-def ana(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="KOVAN S1 runbook tatbikatı")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--repo", default="")
     args = parser.parse_args(argv)
 
-    sonuc = tatbikat(Path(args.repo) if args.repo else None)
+    result = run_drill(Path(args.repo) if args.repo else None)
     if args.json:
-        print(json.dumps(sonuc, ensure_ascii=False, indent=2))
+        print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
-        for a in sonuc["adimlar"]:
-            print(f"{'PASS' if a['gecti'] else 'FAIL'}  {a['ad']:24} {a['not']}")
-        print("TATBİKAT:", "GEÇTİ" if sonuc["gecildi"] else "DÜŞTÜ")
-    return 0 if sonuc["gecildi"] else 1
+        for step in result["adimlar"]:
+            print(f"{'PASS' if step['gecti'] else 'FAIL'}  {step['ad']:24} {step['not']}")
+        print("TATBİKAT:", "GEÇTİ" if result["gecildi"] else "DÜŞTÜ")
+    return 0 if result["gecildi"] else 1
 
 
 if __name__ == "__main__":
-    raise SystemExit(ana())
+    raise SystemExit(main())

@@ -32,7 +32,7 @@ Changelog = "https://github.com/kefyusuf/kovan-fabrika/blob/main/CHANGELOG.md"
 [project.scripts]
 kovan = "kovan:main"
 shift = "shift:main"
-drill = "drill:ana"
+drill = "drill:main"
 skill = "skill:ana"
 
 [tool.setuptools]

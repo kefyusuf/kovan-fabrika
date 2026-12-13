@@ -1,4 +1,4 @@
-"""S1 runbook tatbikatı testleri."""
+"""S1 runbook drill tests."""
 
 from __future__ import annotations
 
@@ -14,28 +14,28 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import drill  # noqa: E402
 
 
-class TatbikatTest(unittest.TestCase):
-    def test_bes_adim_gecer(self):
-        sonuc = drill.tatbikat()
-        self.assertTrue(sonuc["gecildi"], sonuc["adimlar"])
-        self.assertEqual(len(sonuc["adimlar"]), 5)
-        for a in sonuc["adimlar"]:
-            self.assertTrue(a["gecti"], a)
+class DrillTest(unittest.TestCase):
+    def test_five_steps_pass(self):
+        result = drill.run_drill()
+        self.assertTrue(result["gecildi"], result["adimlar"])
+        self.assertEqual(len(result["adimlar"]), 5)
+        for step in result["adimlar"]:
+            self.assertTrue(step["gecti"], step)
 
-    def test_a3_stop_dosyasi_onur_eslenir(self):
-        sonuc = drill.tatbikat()
-        a3 = next(a for a in sonuc["adimlar"] if a["ad"] == "A3 durdurma")
+    def test_a3_honors_stop_file(self):
+        result = drill.run_drill()
+        a3 = next(step for step in result["adimlar"] if step["ad"] == "A3 durdurma")
         self.assertTrue(a3["gecti"])
         self.assertIn("insan_durdurdu", a3["not"])
 
-    def test_json_cikti_alanlari(self):
+    def test_json_output_fields(self):
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
-            kod = drill.ana(["--json"])
-        self.assertEqual(kod, 0)
-        d = json.loads(buf.getvalue())
-        self.assertIn("gecildi", d)
-        self.assertEqual(len(d["adimlar"]), 5)
+            code = drill.main(["--json"])
+        self.assertEqual(code, 0)
+        data = json.loads(buf.getvalue())
+        self.assertIn("gecildi", data)
+        self.assertEqual(len(data["adimlar"]), 5)
 
 
 if __name__ == "__main__":
