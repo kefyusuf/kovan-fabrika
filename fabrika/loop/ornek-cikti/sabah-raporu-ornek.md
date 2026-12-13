@@ -1,6 +1,6 @@
 # Sabah Raporu — 21 Ekim 2026
 
-Vardiya: 23:00 – 06:00 · Hedef: `kovan-gece-vardiyasi-v1` · Bütçe: 2,400,000 token (kullanılan 49,000)
+Vardiya: 23:00 – 06:00 · Hedef: `kovan-night-shift-v1` · Bütçe: 2,400,000 token (kullanılan 49,000)
 
 ## 1. Ne oldu (tek paragraf)
 
