@@ -1,8 +1,8 @@
-"""KOVAN gece vardiyasi - uctan uca kuru kosu.
+"""KOVAN night shift — end-to-end dry run.
 
-Amac: iddia edilen davranisi tek komutla gorunur kilmak. Model cagrilmaz;
-`ScriptedAdapter` dort gorevi oynar. Cikti: `ornek-cikti/` altinda sabah
-raporu, defter ve ders kayitlari.
+Purpose: make the claimed behavior visible with a single command. No model is
+called; `ScriptedAdapter` plays four tasks. Output: the morning report, the
+ledger and the lesson records under `ornek-cikti/`.
 
     python demo.py
 """
@@ -55,7 +55,7 @@ SCRIPT = {
 
 def main() -> int:
     OUT.mkdir(exist_ok=True)
-    # Onceki kosunun kayitlarini temizle: demo tekrarlanabilir olmali.
+    # Remove the previous run's records: the demo must be repeatable.
     for name in ("ledger.jsonl", "lessons.jsonl", "skills.proposed.jsonl", "state.json"):
         stale = OUT / name
         if stale.exists():

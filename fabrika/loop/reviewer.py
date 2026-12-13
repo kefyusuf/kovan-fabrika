@@ -16,7 +16,7 @@ import json
 import urllib.error
 import urllib.request
 
-from adapter_http import _json_cikar
+from adapter_http import extract_json
 
 DEFAULT_TIMEOUT = 60.0
 SYSTEM_PROMPT = (
@@ -78,7 +78,7 @@ class Reviewer:
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, KeyError, IndexError) as e:
             raise ReviewerError(f"incelemeci çağrısı başarısız: {e}")
 
-        decision = _json_cikar(content)
+        decision = extract_json(content)
         if decision is None or "onay" not in decision:
             raise ReviewerError("incelemeci yanıtı karar JSON'u değil")
         approved = bool(decision.get("onay"))

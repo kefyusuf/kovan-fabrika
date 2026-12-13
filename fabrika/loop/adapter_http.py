@@ -1,15 +1,15 @@
-"""KOVAN — HTTP model adapter (OpenAI-uyumlu /chat/completions).
+"""KOVAN — HTTP model adapter (OpenAI-compatible /chat/completions).
 
-Amac: hat koşucusunun `Adapter` arayuzunu gercek bir modele baglamak.
-Sozlesme:
-- adapter SADECE diff (oneren degisiklik) uretir; "testler gecti" gibi
-  sinyalleri MODEL SOYLEMEZ. Sinyaller dogrulama katmanindan (verify.py)
-  gelir. Bu, "ajanin kendi testi kendi kodunu dogrulamaz" kuralinin
-  kod karsiligidir.
-- Ag/JSON hatasinda iki deneme yapar, sonra AdapterError firlatir.
-  Kosucu bunu "sinyal yok" olarak gorur ve kapilar kapatir (fail-closed).
+Purpose: connect the loop runner's `Adapter` interface to a real model.
+Contract:
+- the adapter ONLY produces the diff (the proposed change); signals such as
+  "tests passed" are NOT reported by the model. Signals come from the
+  verification layer (verify.py). This is the code-level counterpart of the
+  rule "the agent's own test does not validate its own code".
+- On a network/JSON error it tries twice, then raises AdapterError.
+  The runner sees this as "no signal" and the gates stay closed (fail-closed).
 
-Kullanim:
+Usage:
     from adapter_http import HttpAdapter
     a = HttpAdapter(base_url="https://api.x.com/v1",
                     api_key="...", model="...")
@@ -29,8 +29,8 @@ from typing import Any
 from runner import Candidate, Task
 
 DEFAULT_TIMEOUT = 60.0
-DENEME = 2
-SISTEM_PROMPTU = (
+MAX_ATTEMPTS = 2
+SYSTEM_PROMPT = (
     "Sen KOVAN fabrikasinin kodlayicisisin. Gorev icin TEK bir unified diff "
     "uretirsin. Kurallar: (1) yalnizca verilen dosyalara dokun, (2) kod "
     "yazmadan once test ekle, (3) .secrets/ ve anayasa/ altina yazma, "
@@ -39,7 +39,7 @@ SISTEM_PROMPTU = (
 
 
 class AdapterError(RuntimeError):
-    """Model cagrisi basarisiz: kosucu 'sinyal yok' ile kapali kalmali."""
+    """Model call failed: the runner must stay closed with 'no signal'."""
 
 
 class HttpAdapter:
@@ -63,69 +63,69 @@ class HttpAdapter:
 
     # -- public ---------------------------------------------------------
     def propose(self, task: Task, attempt: int) -> Candidate:
-        icerik = self._cagir(self._prompt(task, attempt))
-        veri = _json_cikar(icerik)
-        if veri is None or not veri.get("diff"):
+        content = self._call(self._prompt(task, attempt))
+        data = extract_json(content)
+        if data is None or not data.get("diff"):
             raise AdapterError("model yanıtı JSON/diff içermiyor")
         return Candidate(
             task_id=task.id,
-            tokens=0,  # gerçek fatura sağlayıcıdan gelir; burada ölçülmez
-            diff=str(veri["diff"]),
-            signals={"not": str(veri.get("not", ""))[:400]},
+            tokens=0,  # the real bill comes from the provider; not measured here
+            diff=str(data["diff"]),
+            signals={"not": str(data.get("not", ""))[:400]},
         )
 
     # -- private --------------------------------------------------------
     def _prompt(self, task: Task, attempt: int) -> list[dict[str, str]]:
-        kullanici = [
+        user_lines = [
             f"Görev: {task.title}",
             f"Değişiklik sınıfı: {task.change_class.value}",
             f"Dokunulacak dosyalar: {', '.join(task.touches) or 'belirtilmedi'}",
         ]
         if attempt > 1:
-            kullanici.append(
+            user_lines.append(
                 "Önceki deneme kapılarda düştü. Diff'i KÜÇÜLT ve testleri güçlendir; "
                 "testi zayıflatmak yasak."
             )
-        kullanici.append("Unified diff üret ve JSON alanına yaz.")
+        user_lines.append("Unified diff üret ve JSON alanına yaz.")
         return [
-            {"role": "system", "content": SISTEM_PROMPTU},
-            {"role": "user", "content": "\n".join(kullanici)},
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": "\n".join(user_lines)},
         ]
 
-    def _cagir(self, mesajlar: list[dict[str, str]]) -> str:
-        son_hata = ""
-        for deneme in range(1, DENEME + 1):
+    def _call(self, messages: list[dict[str, str]]) -> str:
+        last_error = ""
+        for attempt in range(1, MAX_ATTEMPTS + 1):
             try:
-                icerik = self._post(mesajlar)
-                self._egress("ok")
-                return icerik
+                content = self._post(messages)
+                self._log_egress("ok")
+                return content
             except AdapterError as e:
-                self._egress(f"hata: {str(e)[:80]}")
-                son_hata = str(e)
-                if deneme < DENEME:
-                    time.sleep(0.5 * deneme)
-        raise AdapterError(son_hata)
+                self._log_egress(f"hata: {str(e)[:80]}")
+                last_error = str(e)
+                if attempt < MAX_ATTEMPTS:
+                    time.sleep(0.5 * attempt)
+        raise AdapterError(last_error)
 
-    def _egress(self, sonuc: str) -> None:
-        """Her dış çağrıyı denetim dosyasına yazar (GOVERNANCE §4)."""
+    def _log_egress(self, result: str) -> None:
+        """Writes every outbound call to the audit file (GOVERNANCE §4)."""
         if not self.egress_log:
             return
-        kayit = {
+        record = {
             "ts": round(time.time(), 3),
             "host": self.base_url,
             "model": self.model,
-            "sonuc": sonuc[:120],
+            "sonuc": result[:120],
         }
         with self.egress_log.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(kayit, ensure_ascii=False) + "\n")
+            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
 
-    def _post(self, mesajlar: list[dict[str, str]]) -> str:
-        istek = urllib.request.Request(
+    def _post(self, messages: list[dict[str, str]]) -> str:
+        request = urllib.request.Request(
             f"{self.base_url}/chat/completions",
             data=json.dumps(
                 {
                     "model": self.model,
-                    "messages": mesajlar,
+                    "messages": messages,
                     "temperature": self.temperature,
                     "max_tokens": self.max_tokens,
                 }
@@ -137,33 +137,33 @@ class HttpAdapter:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(istek, timeout=self.timeout) as yanit:
-                veri = json.loads(yanit.read().decode("utf-8"))
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                data = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             raise AdapterError(f"HTTP {e.code}: {e.read()[:200]!r}")
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
             raise AdapterError(f"bağlantı hatası: {e}")
         try:
-            return veri["choices"][0]["message"]["content"]
+            return data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as e:
             raise AdapterError(f"yanıt biçimi beklenmedik: {e}")
 
 
-def _json_cikar(metin: str) -> dict[str, Any] | None:
-    """Yanıttan ilk JSON nesnesini çıkarır (kod çiti toleranslı)."""
-    if not metin:
+def extract_json(text: str) -> dict[str, Any] | None:
+    """Extracts the first JSON object from the response (tolerates code fences)."""
+    if not text:
         return None
-    temiz = re.sub(r"^```(?:json)?|```$", "", metin.strip(), flags=re.M).strip()
+    cleaned = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
     try:
-        veri = json.loads(temiz)
-        return veri if isinstance(veri, dict) else None
+        data = json.loads(cleaned)
+        return data if isinstance(data, dict) else None
     except json.JSONDecodeError:
         pass
-    eslesme = re.search(r"\{.*\}", temiz, re.S)
-    if eslesme:
+    match = re.search(r"\{.*\}", cleaned, re.S)
+    if match:
         try:
-            veri = json.loads(eslesme.group(0))
-            return veri if isinstance(veri, dict) else None
+            data = json.loads(match.group(0))
+            return data if isinstance(data, dict) else None
         except json.JSONDecodeError:
             return None
     return None
