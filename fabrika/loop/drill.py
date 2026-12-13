@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import console
 
-console.hazirla()
+console.prepare()
 
 from runner import Ledger, Loop, ScriptedAdapter, Spec  # noqa: E402
 

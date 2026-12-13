@@ -28,10 +28,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import console
 
-console.hazirla()
+console.prepare()
 
 from runner import Ledger  # noqa: E402
-from seedtest import kos as seedtest_kos, varsayilan_hatalar, varsayilan_kapilar  # noqa: E402
+from seedtest import run as seedtest_run, default_faults, default_gates  # noqa: E402
 
 BURASI = Path(__file__).resolve().parent
 ROOT = BURASI.parent.parent  # calisma alani koku (izolasyon siniri)
@@ -185,18 +185,18 @@ def emit_skill_candidates(dersler: dict[str, dict], aday_dizini: Path, en_cok: i
 
 
 def red_team() -> dict:
-    hatalar = varsayilan_hatalar()
-    tam = seedtest_kos(hatalar, varsayilan_kapilar())
-    canli_kapilar = [k for k in varsayilan_kapilar() if k.ad != "review"]
-    canli = seedtest_kos(hatalar, canli_kapilar)
-    kacan_canli = {h.id for h in canli.kacan}
-    kacan_tam = {h.id for h in tam.kacan}
-    kirilanlar = sorted({h.tur for h in hatalar if h.id in (kacan_canli - kacan_tam)})
+    faults = default_faults()
+    full = seedtest_run(faults, default_gates())
+    live_gates = [g for g in default_gates() if g.name != "review"]
+    live = seedtest_run(faults, live_gates)
+    escaped_live = {f.id for f in live.escaped}
+    escaped_full = {f.id for f in full.escaped}
+    broken = sorted({f.kind for f in faults if f.id in (escaped_live - escaped_full)})
     return {
-        "tam_kapsam": tam.yakalama_orani,
-        "canli_profili": canli.yakalama_orani,
-        "kirilma_senaryolari": kirilanlar,
-        "tekrar_kapsam": sorted(tam.tekrar_kapsam),
+        "tam_kapsam": full.catch_rate,
+        "canli_profili": live.catch_rate,
+        "kirilma_senaryolari": broken,
+        "tekrar_kapsam": sorted(full.redundant_coverage),
     }
 
 

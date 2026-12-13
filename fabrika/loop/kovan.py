@@ -32,7 +32,7 @@ sys.path.insert(0, str(BURASI))
 
 import console
 
-console.hazirla()
+console.prepare()
 
 import yaml
 

@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import console
 
-console.hazirla()
+console.prepare()
 
 from verify import reset_repo, repo_is_valid, apply_patch  # noqa: E402
 

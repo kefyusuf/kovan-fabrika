@@ -1,8 +1,7 @@
-"""Konsol UTF-8 düzeltmesi testleri."""
+"""Console UTF-8 fix tests."""
 
 from __future__ import annotations
 
-import contextlib
 import io
 import sys
 import unittest
@@ -10,38 +9,38 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from console import hazirla  # noqa: E402
+from console import prepare  # noqa: E402
 
 
-class KonsolTest(unittest.TestCase):
-    def test_string_io_guvenli_gecer(self):
-        """StringIO reconfigure desteklemez — hazirla sessizce geçmeli."""
-        eski = sys.stdout
+class ConsoleTest(unittest.TestCase):
+    def test_string_io_is_safe(self):
+        """StringIO does not support reconfigure — prepare must pass silently."""
+        old = sys.stdout
         sys.stdout = io.StringIO()
         try:
-            hazirla()  # istisna fırlatmamalı
+            prepare()  # must not raise
         finally:
-            sys.stdout = eski
+            sys.stdout = old
         self.assertTrue(True)
 
-    def test_gercek_akis_utf8_olur(self):
-        """Gerçek stdout (test koşumunda pipe) UTF-8'e döner; Türkçe yazılır."""
-        eski = sys.stdout
+    def test_real_stream_becomes_utf8(self):
+        """The real stdout (a pipe under the test run) switches to UTF-8; Turkish text is written."""
+        old = sys.stdout
         try:
-            hazirla()
+            prepare()
             self.assertEqual(sys.stdout.encoding, "utf-8")
-            # Cp1252 tuzağındaki karakterler artık yazılır:
+            # Characters from the cp1252 trap can now be written:
             print("şğüı — Koşu tamam")
         finally:
-            sys.stdout = eski
+            sys.stdout = old
 
-    def test_stderr_de_doner(self):
-        eski = sys.stderr
+    def test_stderr_switches_too(self):
+        old = sys.stderr
         try:
-            hazirla()
+            prepare()
             self.assertEqual(sys.stderr.encoding, "utf-8")
         finally:
-            sys.stderr = eski
+            sys.stderr = old
 
 
 if __name__ == "__main__":

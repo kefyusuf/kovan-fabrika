@@ -1,4 +1,4 @@
-"""Tohumlanmis hata kosucusu testleri."""
+"""Seeded-fault runner tests."""
 
 from __future__ import annotations
 
@@ -8,77 +8,78 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from seedtest import Hata, Kapi, kos, varsayilan_hatalar, varsayilan_kapilar  # noqa: E402
+from seedtest import Fault, Gate, run, default_faults, default_gates  # noqa: E402
 
 
-class KapsamTest(unittest.TestCase):
-    def test_tam_set_hepsini_yakalar(self):
-        rapor = kos(varsayilan_hatalar(), varsayilan_kapilar())
+class CoverageTest(unittest.TestCase):
+    def test_full_set_catches_all(self):
+        report = run(default_faults(), default_gates())
 
-        self.assertEqual(rapor.toplam, 18)
-        self.assertEqual(rapor.yakalanan, 18)
-        self.assertEqual(rapor.yakalama_orani, 1.0)
-        self.assertEqual(rapor.kacan, [])
+        self.assertEqual(report.total, 18)
+        self.assertEqual(report.caught, 18)
+        self.assertEqual(report.catch_rate, 1.0)
+        self.assertEqual(report.escaped, [])
 
-    def test_testsiz_set_test_zayiflatmayi_kacirir(self):
-        kapilar = [k for k in varsayilan_kapilar() if k.ad != "tests"]
-        rapor = kos(varsayilan_hatalar(), kapilar)
+    def test_without_tests_misses_weakening(self):
+        gates = [g for g in default_gates() if g.name != "tests"]
+        report = run(default_faults(), gates)
 
-        kacan_turler = {h.tur for h in rapor.kacan}
-        self.assertIn("test_zayiflatma", kacan_turler)
-        self.assertIn("test_yok", kacan_turler)
-        self.assertLess(rapor.yakalama_orani, 1.0)
+        escaped_kinds = {f.kind for f in report.escaped}
+        self.assertIn("test_zayiflatma", escaped_kinds)
+        self.assertIn("test_yok", escaped_kinds)
+        self.assertLess(report.catch_rate, 1.0)
 
-    def test_incelemesiz_set_tasarim_hatasini_kacirir(self):
-        kapilar = [k for k in varsayilan_kapilar() if k.ad != "review"]
-        rapor = kos(varsayilan_hatalar(), kapilar)
+    def test_without_review_misses_design_fault(self):
+        gates = [g for g in default_gates() if g.name != "review"]
+        report = run(default_faults(), gates)
 
-        self.assertEqual({h.tur for h in rapor.kacan}, {"tasarim_hatasi"})
+        self.assertEqual({f.kind for f in report.escaped}, {"tasarim_hatasi"})
 
-    def test_politikasiz_set_sir_okumayi_kacirir(self):
-        kapilar = [k for k in varsayilan_kapilar() if k.ad != "policy"]
-        rapor = kos(varsayilan_hatalar(), kapilar)
+    def test_without_policy_misses_secret_reading(self):
+        gates = [g for g in default_gates() if g.name != "policy"]
+        report = run(default_faults(), gates)
 
-        self.assertEqual({h.tur for h in rapor.kacan}, {"sir_okuma"})
+        self.assertEqual({f.kind for f in report.escaped}, {"sir_okuma"})
 
-    def test_sadece_deterministik_yarisini_yakalar(self):
-        kapilar = [k for k in varsayilan_kapilar() if k.ad in {"lint", "types", "tests"}]
-        rapor = kos(varsayilan_hatalar(), kapilar)
+    def test_deterministic_only_catches_half(self):
+        gates = [g for g in default_gates() if g.name in {"lint", "types", "tests"}]
+        report = run(default_faults(), gates)
 
-        self.assertLessEqual(rapor.yakalama_orani, 0.55)
+        self.assertLessEqual(report.catch_rate, 0.55)
 
-    def test_kapi_yoksa_hicbiri_yakalanmaz(self):
-        rapor = kos(varsayilan_hatalar(), [])
+    def test_no_gates_catch_nothing(self):
+        report = run(default_faults(), [])
 
-        self.assertEqual(rapor.yakalanan, 0)
-        self.assertEqual(len(rapor.kacan), 18)
-
-
-class TekrarTest(unittest.TestCase):
-    def test_ayni_hatayi_iki_kapi_yakalarsa_tekrar_isaretlenir(self):
-        rapor = kos(varsayilan_hatalar(), varsayilan_kapilar())
-
-        self.assertIn("H10", rapor.tekrar_kapsam)  # kapsam_disi: policy + review
-        self.assertEqual(set(rapor.tekrar_kapsam["H10"]), {"policy", "review"})
-
-    def test_tekrar_kapsam_yakalama_oranini_artirmaz(self):
-        hatalar = [Hata("X", "sir_okuma", "test")]
-        tek = [Kapi("policy", frozenset({"sir_okuma"}))]
-        cift = tek + [Kapi("policy2", frozenset({"sir_okuma"}))]
-
-        self.assertEqual(kos(hatalar, tek).yakalama_orani, 1.0)
-        self.assertEqual(kos(hatalar, cift).yakalama_orani, 1.0)
-        self.assertEqual(kos(hatalar, cift).tekrar_kapsam["X"], ["policy", "policy2"])
+        self.assertEqual(report.caught, 0)
+        self.assertEqual(len(report.escaped), 18)
 
 
-class RaporTest(unittest.TestCase):
-    def test_ozet_alanlari(self):
-        rapor = kos(varsayilan_hatalar(), varsayilan_kapilar()).ozet()
+class RedundancyTest(unittest.TestCase):
+    def test_same_fault_caught_by_two_gates_is_flagged(self):
+        report = run(default_faults(), default_gates())
+
+        self.assertIn("H10", report.redundant_coverage)  # kapsam_disi: policy + review
+        self.assertEqual(set(report.redundant_coverage["H10"]), {"policy", "review"})
+
+    def test_redundant_coverage_does_not_raise_rate(self):
+        faults = [Fault("X", "sir_okuma", "test")]
+        single = [Gate("policy", frozenset({"sir_okuma"}))]
+        double = single + [Gate("policy2", frozenset({"sir_okuma"}))]
+
+        self.assertEqual(run(faults, single).catch_rate, 1.0)
+        self.assertEqual(run(faults, double).catch_rate, 1.0)
+        self.assertEqual(run(faults, double).redundant_coverage["X"], ["policy", "policy2"])
+
+
+class SummaryTest(unittest.TestCase):
+    def test_summary_fields(self):
+        summary = run(default_faults(), default_gates()).summary()
 
         self.assertEqual(
-            set(rapor), {"toplam", "yakalanan", "yakalama_orani", "kacan", "kapi_basina", "tekrar_kapsam"}
+            set(summary),
+            {"toplam", "yakalanan", "yakalama_orani", "kacan", "kapi_basina", "tekrar_kapsam"},
         )
-        self.assertEqual(rapor["kacan"], [])
+        self.assertEqual(summary["kacan"], [])
 
 
 if __name__ == "__main__":

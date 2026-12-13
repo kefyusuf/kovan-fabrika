@@ -25,7 +25,7 @@ from pathlib import Path
 
 import console
 
-console.hazirla()
+console.prepare()
 
 COMMAND_TIMEOUT = 180
 

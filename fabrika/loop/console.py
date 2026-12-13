@@ -1,13 +1,13 @@
-"""Konsol kodlaması düzeltmesi — Windows cp1254 tuzağına karşı.
+"""Console encoding fix — against the Windows cp1254 trap.
 
-Python, stdout PIPE'a yazarken yerel kodlamayı (Windows'ta cp1254) kullanır;
-Türkçe karakterli çıktı UnicodeEncodeError ile süreci öldürür. Gece
-koşularında tam olarak bu oldu: ozet/defter yazıldıktan sonra `print`
-çöktü, çıkış kodu bozuldu, log yarım kaldı.
+When stdout is a PIPE, Python uses the legacy encoding (cp1254 on Windows);
+Turkish-character output dies with UnicodeEncodeError and kills the process.
+The night runs hit exactly this: the summary/ledger were written, then the
+`print` crashed, the exit code broke, and the log was cut short.
 
-Çözüm: her CLI girişinde `hazirla()` çağrılır — stdout/stderr UTF-8'e
-yeniden yapılandırılır, encode edilemeyen karakter 'replace' ile düşer.
-Çıktı kaybolmaz, süreç yaşamaya devam eder.
+Solution: every CLI entry point calls `prepare()` — stdout/stderr are
+reconfigured to UTF-8, and unencodable characters fall through 'replace'.
+Output is not lost; the process keeps living.
 """
 
 from __future__ import annotations
@@ -15,10 +15,10 @@ from __future__ import annotations
 import sys
 
 
-def hazirla() -> None:
-    """stdout/stderr'i UTF-8 + replace olarak yeniden yapılandırır."""
-    for akis in (sys.stdout, sys.stderr):
+def prepare() -> None:
+    """Reconfigures stdout/stderr as UTF-8 + replace."""
+    for stream in (sys.stdout, sys.stderr):
         try:
-            akis.reconfigure(encoding="utf-8", errors="replace")
+            stream.reconfigure(encoding="utf-8", errors="replace")
         except (AttributeError, ValueError):
-            pass  # test ortamı string IO; dokunma
+            pass  # test environment uses string IO; leave it alone

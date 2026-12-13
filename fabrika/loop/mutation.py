@@ -1,15 +1,16 @@
-"""KOVAN — mutasyon testi: kapılar gerçekten yakalıyor mu?
+"""KOVAN — mutation testing: do the gates really catch?
 
-Yöntem: hedef repodaki sayısal/operatör düğümleri tek tek mutasyona uğratılır
-(+=→-=, <→<=, sabit→sabit+1 ...), her mutant geçici KLON'a yazılır ve iki
-kapıya sorulur:
-- eval seti skoru düştü mü?  (davranış kapısı)
-- gerçek test komutu düştü mü? (test kapısı)
+Method: the numeric/operator nodes of the target repo are mutated one by one
+(+=→-=, <→<=, constant→constant+1 ...); each mutant is written to a temporary
+CLONE and two gates are asked:
+- did the eval set score drop?      (behavior gate)
+- did the real test command fail?   (test gate)
 
-Mutant "öldü" = en az bir kapı yakaladı. Mutasyon skoru = ölen / toplam.
-Ölen yoksa ("survived"), bu bir kapsam boşluğudur — rapor açıkça yazar.
+A mutant is "killed" = at least one gate caught it. Mutation score = killed / total.
+If none is killed ("survived"), that is a coverage gap — the report says so
+explicitly.
 
-Kullanim:
+Usage:
     python mutation.py --repo ornek-repo --set eval_set/sicaklik-v1.jsonl \
         --test-command "python -m unittest discover -s tests -t ." --max 12
 """
@@ -30,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import console
 
-console.hazirla()
+console.prepare()
 
 from verify import run_test_command  # noqa: E402
 from eval_run import run_eval as eval_run_fn  # noqa: E402
@@ -40,113 +41,113 @@ BINOP = {ast.Add: ast.Sub, ast.Sub: ast.Add, ast.Mult: ast.Div, ast.Div: ast.Mul
 CMP = {ast.Lt: ast.LtE, ast.LtE: ast.Lt, ast.Gt: ast.GtE, ast.GtE: ast.Gt, ast.Eq: ast.NotEq, ast.NotEq: ast.Eq}
 
 
-def _adaylar(agac: ast.AST) -> list[tuple[int, int, str]]:
-    """Mutasyon noktalarını deterministik sırada döndürür."""
-    noktalar: list[tuple[int, int, str]] = []
-    for dugum in ast.walk(agac):
-        if isinstance(dugum, ast.BinOp) and type(dugum.op) in BINOP:
-            noktalar.append((dugum.lineno, dugum.col_offset, "binop"))
-        elif isinstance(dugum, ast.Compare) and dugum.ops and type(dugum.ops[0]) in CMP:
-            noktalar.append((dugum.lineno, dugum.col_offset, "compare"))
-        elif isinstance(dugum, ast.Constant) and isinstance(dugum.value, bool):
-            noktalar.append((dugum.lineno, dugum.col_offset, "bool"))
-        elif isinstance(dugum, ast.Constant) and isinstance(dugum.value, (int, float)):
-            noktalar.append((dugum.lineno, dugum.col_offset, "sayi"))
-    return sorted(set(noktalar))
+def _candidates(tree: ast.AST) -> list[tuple[int, int, str]]:
+    """Returns the mutation points in deterministic order."""
+    points: list[tuple[int, int, str]] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.BinOp) and type(node.op) in BINOP:
+            points.append((node.lineno, node.col_offset, "binop"))
+        elif isinstance(node, ast.Compare) and node.ops and type(node.ops[0]) in CMP:
+            points.append((node.lineno, node.col_offset, "compare"))
+        elif isinstance(node, ast.Constant) and isinstance(node.value, bool):
+            points.append((node.lineno, node.col_offset, "bool"))
+        elif isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+            points.append((node.lineno, node.col_offset, "number"))
+    return sorted(set(points))
 
 
-def mutant_uret(kaynak: str, indeks: int) -> tuple[str, str] | None:
-    """i. adayı mutasyona uğratıp (açıklama, yeni_kaynak) döndürür."""
-    agac = ast.parse(kaynak)
-    adaylar = _adaylar(agac)
-    if indeks >= len(adaylar):
+def generate_mutant(source: str, index: int) -> tuple[str, str] | None:
+    """Mutates the index-th candidate and returns (description, new_source)."""
+    tree = ast.parse(source)
+    candidates = _candidates(tree)
+    if index >= len(candidates):
         return None
-    satir, kolon, tur = adaylar[indeks]
-    yeni_agac = copy.deepcopy(agac)
-    for dugum in ast.walk(yeni_agac):
-        if getattr(dugum, "lineno", None) != satir or getattr(dugum, "col_offset", None) != kolon:
+    line, col, kind = candidates[index]
+    new_tree = copy.deepcopy(tree)
+    for node in ast.walk(new_tree):
+        if getattr(node, "lineno", None) != line or getattr(node, "col_offset", None) != col:
             continue
-        if tur == "binop" and isinstance(dugum, ast.BinOp):
-            eski = type(dugum.op).__name__
-            dugum.op = BINOP[type(dugum.op)]()
-            return f"satır {satir}: {eski}→{type(dugum.op).__name__}", ast.unparse(yeni_agac) + "\n"
-        if tur == "compare" and isinstance(dugum, ast.Compare):
-            eski = type(dugum.ops[0]).__name__
-            dugum.ops[0] = CMP[type(dugum.ops[0])]()
-            return f"satır {satir}: {eski}→{type(dugum.ops[0]).__name__}", ast.unparse(yeni_agac) + "\n"
-        if tur == "bool" and isinstance(dugum, ast.Constant):
-            dugum.value = not dugum.value
-            return f"satır {satir}: bool ters çevrildi", ast.unparse(yeni_agac) + "\n"
-        if tur == "sayi" and isinstance(dugum, ast.Constant):
-            dugum.value = dugum.value + 1
-            return f"satır {satir}: sabit+1", ast.unparse(yeni_agac) + "\n"
+        if kind == "binop" and isinstance(node, ast.BinOp):
+            old = type(node.op).__name__
+            node.op = BINOP[type(node.op)]()
+            return f"satır {line}: {old}→{type(node.op).__name__}", ast.unparse(new_tree) + "\n"
+        if kind == "compare" and isinstance(node, ast.Compare):
+            old = type(node.ops[0]).__name__
+            node.ops[0] = CMP[type(node.ops[0])]()
+            return f"satır {line}: {old}→{type(node.ops[0]).__name__}", ast.unparse(new_tree) + "\n"
+        if kind == "bool" and isinstance(node, ast.Constant):
+            node.value = not node.value
+            return f"satır {line}: bool ters çevrildi", ast.unparse(new_tree) + "\n"
+        if kind == "number" and isinstance(node, ast.Constant):
+            node.value = node.value + 1
+            return f"satır {line}: sabit+1", ast.unparse(new_tree) + "\n"
     return None
 
 
-def _klonla(kaynak_repo: Path, hedef: Path) -> bool:
-    sonuc = subprocess.run(
-        ["git", "clone", "--quiet", str(kaynak_repo.resolve()), str(hedef)],
+def _clone(source_repo: Path, target: Path) -> bool:
+    result = subprocess.run(
+        ["git", "clone", "--quiet", str(source_repo.resolve()), str(target)],
         capture_output=True, text=True, timeout=120,
     )
-    return sonuc.returncode == 0
+    return result.returncode == 0
 
 
-def _commit(klon: Path) -> None:
-    for komut in (["add", "-A"], ["-c", "user.name=k", "-c", "user.email=k@l", "commit", "-q", "-m", "mutant"]):
-        subprocess.run(["git", *komut], cwd=str(klon), capture_output=True)
+def _commit(clone: Path) -> None:
+    for cmd_args in (["add", "-A"], ["-c", "user.name=k", "-c", "user.email=k@l", "commit", "-q", "-m", "mutant"]):
+        subprocess.run(["git", *cmd_args], cwd=str(clone), capture_output=True)
 
 
-def kos(repo: Path, set_dosyasi: Path, test_komutu: str, maks: int = 12) -> dict:
-    hedef_dosya = repo / "sicaklik.py"
-    if not hedef_dosya.exists():
+def run(repo: Path, eval_set_file: Path, test_command: str, max_mutants: int = 12) -> dict:
+    target_file = repo / "sicaklik.py"
+    if not target_file.exists():
         return {"hata": "sicaklik.py yok", "mutantlar": [], "mutasyon_skoru": 0.0}
-    kaynak = hedef_dosya.read_text(encoding="utf-8")
-    toplam = len(_adaylar(ast.parse(kaynak)))
-    kayitlar: list[dict] = []
+    source = target_file.read_text(encoding="utf-8")
+    total = len(_candidates(ast.parse(source)))
+    records: list[dict] = []
     tmp = Path(tempfile.mkdtemp(prefix="kovan-mutasyon-"))
     try:
-        for i in range(min(maks, toplam)):
-            uretilen = mutant_uret(kaynak, i)
-            if uretilen is None:
+        for i in range(min(max_mutants, total)):
+            generated = generate_mutant(source, i)
+            if generated is None:
                 continue
-            aciklama, yeni_kaynak = uretilen
-            klon = tmp / f"m{i}"
-            if not _klonla(repo, klon):
+            description, new_source = generated
+            clone = tmp / f"m{i}"
+            if not _clone(repo, clone):
                 continue
-            (klon / "sicaklik.py").write_text(yeni_kaynak, encoding="utf-8", newline="\n")
-            _commit(klon)
-            ev = eval_run_fn(klon, set_dosyasi)
+            (clone / "sicaklik.py").write_text(new_source, encoding="utf-8", newline="\n")
+            _commit(clone)
+            eval_result = eval_run_fn(clone, eval_set_file)
             try:
-                testler, _ = run_test_command(klon, test_komutu)
+                tests_ok, _ = run_test_command(clone, test_command)
             except Exception:  # noqa: BLE001
-                testler = False
-            oldu = ev["skor"] < 1.0 or not testler
-            kayitlar.append(
+                tests_ok = False
+            killed = eval_result["skor"] < 1.0 or not tests_ok
+            records.append(
                 {
                     "mutant": i,
-                    "aciklama": aciklama,
-                    "eval_skor": ev["skor"],
-                    "testler_gecti": testler,
-                    "olduren": "ikisi" if (ev["skor"] < 1.0 and not testler) else
-                               ("eval" if ev["skor"] < 1.0 else ("tests" if not testler else "hayatta")),
-                    "oldu": oldu,
+                    "aciklama": description,
+                    "eval_skor": eval_result["skor"],
+                    "testler_gecti": tests_ok,
+                    "olduren": "ikisi" if (eval_result["skor"] < 1.0 and not tests_ok) else
+                               ("eval" if eval_result["skor"] < 1.0 else ("tests" if not tests_ok else "hayatta")),
+                    "oldu": killed,
                 }
             )
-            shutil.rmtree(klon, ignore_errors=True)
+            shutil.rmtree(clone, ignore_errors=True)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    olen = sum(1 for k in kayitlar if k["oldu"])
+    killed_count = sum(1 for r in records if r["oldu"])
     return {
-        "aday_sayisi": toplam,
-        "denenen": len(kayitlar),
-        "olen": olen,
-        "mutasyon_skoru": round(olen / len(kayitlar), 3) if kayitlar else 0.0,
-        "hayatta_kalanlar": [k for k in kayitlar if not k["oldu"]],
-        "mutantlar": kayitlar,
+        "aday_sayisi": total,
+        "denenen": len(records),
+        "olen": killed_count,
+        "mutasyon_skoru": round(killed_count / len(records), 3) if records else 0.0,
+        "hayatta_kalanlar": [r for r in records if not r["oldu"]],
+        "mutantlar": records,
     }
 
 
-def ana(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="KOVAN mutasyon testi")
     parser.add_argument("--repo", default=str(BURASI / "ornek-repo"))
     parser.add_argument("--set", default=str(BURASI / "eval_set" / "sicaklik-v1.jsonl"))
@@ -155,18 +156,18 @@ def ana(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
 
-    sonuc = kos(Path(args.repo), Path(args.set), args.test_command, args.max)
+    result = run(Path(args.repo), Path(args.set), args.test_command, args.max)
     if args.json:
-        print(json.dumps(sonuc, ensure_ascii=False, indent=2))
+        print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
-        print(f"Aday: {sonuc['aday_sayisi']} · Denenen: {sonuc['denenen']} · Ölen: {sonuc['olen']} "
-              f"· Mutasyon skoru: {sonuc['mutasyon_skoru']:.0%}")
-        for k in sonuc["mutantlar"]:
-            durum = "ÖLDÜ" if k["oldu"] else "HAYATTA"
-            print(f"  m{k['mutant']:02} {k['aciklama']:34} eval={k['eval_skor']:.3f} "
-                  f"tests={'OK' if k['testler_gecti'] else 'DUŞTU'} → {durum}")
-    return 0 if sonuc.get("olen", 0) > 0 else 1
+        print(f"Aday: {result['aday_sayisi']} · Denenen: {result['denenen']} · Ölen: {result['olen']} "
+              f"· Mutasyon skoru: {result['mutasyon_skoru']:.0%}")
+        for r in result["mutantlar"]:
+            state = "ÖLDÜ" if r["oldu"] else "HAYATTA"
+            print(f"  m{r['mutant']:02} {r['aciklama']:34} eval={r['eval_skor']:.3f} "
+                  f"tests={'OK' if r['testler_gecti'] else 'DUŞTU'} → {state}")
+    return 0 if result.get("olen", 0) > 0 else 1
 
 
 if __name__ == "__main__":
-    raise SystemExit(ana())
+    raise SystemExit(main())

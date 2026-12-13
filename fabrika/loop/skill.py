@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import console
 
-console.hazirla()
+console.prepare()
 
 BURASI = Path(__file__).resolve().parent
 SKILLS = BURASI / "skills"

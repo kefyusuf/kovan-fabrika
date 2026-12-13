@@ -25,7 +25,7 @@ from pathlib import Path
 
 import console
 
-console.hazirla()
+console.prepare()
 
 ATLANAN_DIZINLER = {
     ".git", "__pycache__", ".venv", "venv", "node_modules", "target",
