@@ -1,14 +1,14 @@
-"""KOVAN — kanıtlı iş önerisi üreticisi (kuyruk kendi kendini besler).
+"""KOVAN — evidence-backed work proposal builder (the queue feeds itself).
 
-Kural: fabrika kendi kendine İŞ ÜRETMEZ; kanıtla ÖNERİ üretir. Öneriler
-`backlog-proposals.yaml` dosyasına yazılır ve insan onayı bekler (C1/C2).
-Onaylanmadan üretim kuyruğuna girmez.
+Rule: the factory does not generate WORK for itself; it generates PROPOSALS
+backed by evidence. Proposals are written to `backlog-proposals.yaml` and wait
+for human approval (C1/C2). Nothing enters the production queue unapproved.
 
-Girdi: defterler (tekrar eden dersler, doluluk), son vardiya raporu
-(kırılma senaryoları), beceri durumu.
-Çıktı: backlog-proposals.yaml + oneri-raporu.md (her öneri kanıtlı).
+Input: ledgers (recurring lessons, occupancy), the latest shift report
+(breakage scenarios), skill status.
+Output: backlog-proposals.yaml + oneri-raporu.md (every proposal has evidence).
 
-Kullanim:
+Usage:
     python queue_build.py --runs runs --shift-runs vardiya-runs --out .
 """
 
@@ -31,138 +31,138 @@ from skill import skills_tara  # noqa: E402
 BURASI = Path(__file__).resolve().parent
 
 
-def _jsonl(path: Path) -> list[dict]:
+def _read_jsonl(path: Path) -> list[dict]:
     if not path.exists():
         return []
     return [json.loads(s) for s in path.read_text(encoding="utf-8").splitlines() if s.strip()]
 
 
-def _son_vardiya_ledger(vardiya_runs: Path) -> dict | None:
-    adaylar = sorted(vardiya_runs.glob("*/ledger.jsonl"))
-    if not adaylar:
+def _latest_shift_ledger(shift_runs: Path) -> dict | None:
+    candidates = sorted(shift_runs.glob("*/ledger.jsonl"))
+    if not candidates:
         return None
-    kirilma = None
-    for kayit in _jsonl(adaylar[-1]):
-        p = kayit.get("payload", {})
-        if p.get("type") == "kirilma_raporu":
-            kirilma = p.get("veri", {})
-    return kirilma
+    breakage = None
+    for record in _read_jsonl(candidates[-1]):
+        payload = record.get("payload", {})
+        if payload.get("type") == "kirilma_raporu":
+            breakage = payload.get("veri", {})
+    return breakage
 
 
-def oneriler(runs: Path, vardiya_runs: Path) -> list[dict]:
-    oneriler: list[dict] = []
+def propose_items(runs: Path, shift_runs: Path) -> list[dict]:
+    proposals: list[dict] = []
 
-    # 1. Tekrar eden ders → beceri kapsam önerisi (C1)
-    parmak: Counter = Counter()
-    gate_adi: dict[str, str] = {}
-    for ders_dosya in sorted(runs.glob("*/lessons.jsonl")):
-        for kayit in _jsonl(ders_dosya):
-            fp = kayit.get("fingerprint")
+    # 1. Recurring lesson → skill coverage proposal (C1)
+    fingerprints: Counter = Counter()
+    gate_name: dict[str, str] = {}
+    for lesson_file in sorted(runs.glob("*/lessons.jsonl")):
+        for record in _read_jsonl(lesson_file):
+            fp = record.get("fingerprint")
             if fp:
-                parmak[fp] += 1
-                gate_adi.setdefault(fp, kayit.get("gate", "?"))
-    for fp, sayi in parmak.most_common(2):
-        if sayi >= 3:
-            gate = gate_adi.get(fp, "?")
-            oneriler.append(
+                fingerprints[fp] += 1
+                gate_name.setdefault(fp, record.get("gate", "?"))
+    for fp, count in fingerprints.most_common(2):
+        if count >= 3:
+            gate = gate_name.get(fp, "?")
+            proposals.append(
                 {
-                    "id": f"O-{len(oneriler) + 1:02}",
+                    "id": f"O-{len(proposals) + 1:02}",
                     "baslik": f"{gate} kapısı tekrarını azaltacak beceri kapsamı",
                     "sinif": "C1",
                     "loc": 120,
                     "oncelik": 2,
-                    "gerekce": f"Aynı hata sınıfı {sayi} kez tekrar etti; beceri kapsamı genişletilmeli.",
-                    "kanit": {"fingerprint": fp, "seen": sayi, "gate": gate},
+                    "gerekce": f"Aynı hata sınıfı {count} kez tekrar etti; beceri kapsamı genişletilmeli.",
+                    "kanit": {"fingerprint": fp, "seen": count, "gate": gate},
                 }
             )
 
-    # 2. Kırılma senaryosu → kapı profil önerisi (C3)
-    kirilma = _son_vardiya_ledger(vardiya_runs)
-    if kirilma and kirilma.get("kirilma_senaryolari"):
-        turler = ", ".join(kirilma["kirilma_senaryolari"])
-        oneriler.append(
+    # 2. Breakage scenario → gate profile proposal (C3)
+    breakage = _latest_shift_ledger(shift_runs)
+    if breakage and breakage.get("kirilma_senaryolari"):
+        kinds = ", ".join(breakage["kirilma_senaryolari"])
+        proposals.append(
             {
-                "id": f"O-{len(oneriler) + 1:02}",
-                "baslik": f"Canlı profilde yakalanmayan türler için kapı: {turler}",
+                "id": f"O-{len(proposals) + 1:02}",
+                "baslik": f"Canlı profilde yakalanmayan türler için kapı: {kinds}",
                 "sinif": "C3",
                 "loc": 80,
                 "oncelik": 1,
                 "gerekce": "Kırmızı takım, canlı profilin bu hata türlerini kaçırdığını ölçtü.",
-                "kanit": kirilma,
+                "kanit": breakage,
             }
         )
 
-    # 3. Yüksek doluluk → kapasite planı (C1)
-    ozetler = sorted(runs.glob("*/ozet.json"))
-    if ozetler:
-        son = json.loads(ozetler[-1].read_text(encoding="utf-8"))
-        if float(son.get("doluluk", 0)) > 0.85:
-            oneriler.append(
+    # 3. High occupancy → capacity plan (C1)
+    summaries = sorted(runs.glob("*/ozet.json"))
+    if summaries:
+        latest = json.loads(summaries[-1].read_text(encoding="utf-8"))
+        if float(latest.get("doluluk", 0)) > 0.85:
+            proposals.append(
                 {
-                    "id": f"O-{len(oneriler) + 1:02}",
+                    "id": f"O-{len(proposals) + 1:02}",
                     "baslik": "Ertelenen işler için ayrı kapasite günü",
                     "sinif": "C1",
                     "loc": 60,
                     "oncelik": 3,
-                    "gerekce": f"Son koşu doluluğu %{float(son['doluluk']) * 100:.0f} — kuyruk büyüyor.",
-                    "kanit": {"doluluk": son.get("doluluk"), "ertelenen": son.get("ertelenen")},
+                    "gerekce": f"Son koşu doluluğu %{float(latest['doluluk']) * 100:.0f} — kuyruk büyüyor.",
+                    "kanit": {"doluluk": latest.get("doluluk"), "ertelenen": latest.get("ertelenen")},
                 }
             )
 
-    # 4. Aktif beceri yok → bellek bakımı (C1)
-    beceriler = skills_tara(BURASI / "skills")
-    if beceriler and not any(b.get("durum") == "active" for b in beceriler):
-        oneriler.append(
+    # 4. No active skill → memory maintenance (C1)
+    skills = skills_tara(BURASI / "skills")
+    if skills and not any(s.get("durum") == "active" for s in skills):
+        proposals.append(
             {
-                "id": f"O-{len(oneriler) + 1:02}",
+                "id": f"O-{len(proposals) + 1:02}",
                 "baslik": "Beceri adaylarını insan onayına sun",
                 "sinif": "C1",
                 "loc": 40,
                 "oncelik": 2,
                 "gerekce": "Aday var, aktif beceri yok — öğrenme birikiyor ama kullanılmıyor.",
-                "kanit": {"aday": len(beceriler)},
+                "kanit": {"aday": len(skills)},
             }
         )
-    return oneriler
+    return proposals
 
 
-def yaz(oneriler_liste: list[dict], out: Path) -> tuple[Path, Path]:
+def write_items(proposals: list[dict], out: Path) -> tuple[Path, Path]:
     out.mkdir(parents=True, exist_ok=True)
-    yaml_dosya = out / "backlog-proposals.yaml"
-    isler = [
+    yaml_path = out / "backlog-proposals.yaml"
+    items = [
         {
-            "id": o["id"],
-            "baslik": o["baslik"],
-            "sinif": o["sinif"],
-            "loc": o["loc"],
-            "oncelik": o["oncelik"],
+            "id": p["id"],
+            "baslik": p["baslik"],
+            "sinif": p["sinif"],
+            "loc": p["loc"],
+            "oncelik": p["oncelik"],
             "dokunur": [],
-            "gerekce": o["gerekce"],
+            "gerekce": p["gerekce"],
         }
-        for o in oneriler_liste
+        for p in proposals
     ]
-    basliklar = ["# KOVAN — kanıtlı iş önerileri (insan onayı bekler)"]
-    basliklar.append("# Onaylanmadan üretim kuyruğuna girmez. Kanıt: oneri-raporu.md")
+    header_lines = ["# KOVAN — kanıtlı iş önerileri (insan onayı bekler)"]
+    header_lines.append("# Onaylanmadan üretim kuyruğuna girmez. Kanıt: oneri-raporu.md")
     import yaml
 
-    yaml_dosya.write_text(
-        "\n".join(basliklar) + "\n" + yaml.safe_dump({"isler": isler}, allow_unicode=True, sort_keys=False),
+    yaml_path.write_text(
+        "\n".join(header_lines) + "\n" + yaml.safe_dump({"isler": items}, allow_unicode=True, sort_keys=False),
         encoding="utf-8",
     )
-    rapor = out / "oneri-raporu.md"
-    satir = ["# İş Önerileri — kanıtlı", ""]
-    satir += [
-        f"## {o['id']} — {o['baslik']}\n\n"
-        f"- Sınıf: **{o['sinif']}** · LOC: {o['loc']} · Öncelik: {o['oncelik']}\n"
-        f"- Gerekçe: {o['gerekce']}\n"
-        f"- Kanıt: `{json.dumps(o['kanit'], ensure_ascii=False)[:300]}`\n"
-        for o in oneriler_liste
+    report_path = out / "oneri-raporu.md"
+    lines = ["# İş Önerileri — kanıtlı", ""]
+    lines += [
+        f"## {p['id']} — {p['baslik']}\n\n"
+        f"- Sınıf: **{p['sinif']}** · LOC: {p['loc']} · Öncelik: {p['oncelik']}\n"
+        f"- Gerekçe: {p['gerekce']}\n"
+        f"- Kanıt: `{json.dumps(p['kanit'], ensure_ascii=False)[:300]}`\n"
+        for p in proposals
     ] or ["Öneri yok — tüm göstergeler normal."]
-    rapor.write_text("\n".join(satir) + "\n", encoding="utf-8")
-    return yaml_dosya, rapor
+    report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return yaml_path, report_path
 
 
-def ana(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="KOVAN kanıtlı iş önerisi üreticisi")
     parser.add_argument("--runs", default=str(BURASI / "runs"))
     parser.add_argument("--shift-runs", default=str(BURASI / "vardiya-runs"))
@@ -170,17 +170,17 @@ def ana(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
 
-    liste = oneriler(Path(args.runs), Path(args.shift_runs))
-    yaml_dosya, rapor = yaz(liste, Path(args.out))
+    proposals = propose_items(Path(args.runs), Path(args.shift_runs))
+    yaml_path, report_path = write_items(proposals, Path(args.out))
     if args.json:
-        print(json.dumps({"oneriler": liste, "yaml": str(yaml_dosya)}, ensure_ascii=False, indent=2))
+        print(json.dumps({"oneriler": proposals, "yaml": str(yaml_path)}, ensure_ascii=False, indent=2))
     else:
-        print(f"Öneri: {len(liste)}")
-        for o in liste:
-            print(f"  {o['id']} [{o['sinif']}] {o['baslik']}")
-        print(f"Dosya: {yaml_dosya}")
+        print(f"Öneri: {len(proposals)}")
+        for p in proposals:
+            print(f"  {p['id']} [{p['sinif']}] {p['baslik']}")
+        print(f"Dosya: {yaml_path}")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(ana())
+    raise SystemExit(main())
