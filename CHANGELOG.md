@@ -6,6 +6,11 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 ## [Unreleased]
 
 ### Added
+- **Skill lifecycle tests:** activation criteria (failing skill test,
+  missing skill, approval write-back, missing-field insertion) and
+  the `skill` CLI (list/activate/report) are now covered; skill.py
+  76% → 98%, product total 90% → 92%, coverage floor ratcheted
+  88 → 90.
 - **Error-path and seedtest coverage:** `_DogrulayanAdapter`
   fail-closed paths (adapter error, reviewer error, eval findings,
   skill weakening scan) and `seedtest.main`/`compare` are now unit
