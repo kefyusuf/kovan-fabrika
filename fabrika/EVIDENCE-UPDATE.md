@@ -1381,3 +1381,37 @@ counts. Full suite Ran 252 tests OK; ruff/mypy clean.
 including installed-smoke and the coverage gate — run 49669054965.
 Merged under branch protection (ADR-F15) with the maintainer's
 merge-on-green decision.
+
+---
+
+## 48. Live week-1 accumulation runs (run 4 anomaly, run 6) · December 16, 2026
+
+**Accumulation executed:** run-3's accepted LIVEW1-1 diff applied
+to a fresh clone and committed as pilot base; completed file seeded
+with an operator `mode: live` record for LIVEW1-1.
+
+**Run 4 anomaly (investigated, not a code bug):** its ledger
+contained LIVEW1-1 decisions before LIVEW1-2's. Dry and stub-live
+replications with identical arguments run only LIVEW1-2, and a
+clean-directory rerun (run 6) also ran only LIVEW1-2 — the run-4
+ledger had been appended across a reused run directory during the
+sandboxed execution. Capacity/canary/completed logic verified
+correct by replication; no product change resulted.
+
+**State pollution incident (contained by design):** a dry
+diagnostic replication appended a `mode: dry` LIVEW1-2 record to
+the pilot completed file. Live runs ignore dry records (verified:
+run 6 still proposed LIVEW1-2), and the polluted line was removed
+by the operator. Dry/live separation contained the mistake exactly
+as designed in §22/§45.
+
+**Run 6 result: LIVEW1-2 rejected on both attempts.** Isolated
+replay on an accumulated clone shows both persisted diffs fail to
+apply: attempt 1 invents a `# Tests` context line that does not
+exist in the file; attempt 2 deletes `celsius_kelvin`'s return
+line before adding the new function. Relocation cannot repair
+fabricated context — these are model-quality rejections, correctly
+fail-closed, with the clone left clean. Week-1 live record:
+1 of 3 chained tasks accepted (LIVEW1-1, §47 run 3); LIVEW1-3
+remains unreached because its prerequisites were never accepted
+in accumulation.
