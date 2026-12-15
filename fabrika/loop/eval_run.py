@@ -62,6 +62,7 @@ def run_eval(repo: str | Path, set_dosyasi: str | Path, diff: str | None = None)
             timeout=COMMAND_TIMEOUT,
         )
     except subprocess.TimeoutExpired:
+        reset_repo(repo_p)
         return {"skor": 0.0, "gecen": 0, "toplam": total, "hata": "eval zaman aşımı"}
 
     data = None
@@ -73,17 +74,20 @@ def run_eval(repo: str | Path, set_dosyasi: str | Path, diff: str | None = None)
                 data = None
             break
     if data is None:
+        reset_repo(repo_p)
         return {"skor": 0.0, "gecen": 0, "toplam": total, "hata": "koşucu çıktı vermedi"}
 
     passed = int(data.get("gecen", 0))
     total_set = int(data.get("toplam", total))
     skor = round(passed / total_set, 4) if total_set else 0.0
-    return {
+    result = {
         "skor": skor,
         "gecen": passed,
         "toplam": total_set,
         "hatalar": data.get("hatalar", []),
     }
+    reset_repo(repo_p)
+    return result
 
 
 def main(argv: list[str] | None = None) -> int:

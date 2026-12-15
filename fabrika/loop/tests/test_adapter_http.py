@@ -9,6 +9,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from typing import ClassVar
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -22,10 +23,15 @@ def _task():
 
 class _Handler(BaseHTTPRequestHandler):
     mode = "ok"
+    last_body: ClassVar[dict] = {}
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length", 0))
-        self.rfile.read(length)
+        raw = self.rfile.read(length)
+        try:
+            _Handler.last_body = json.loads(raw.decode("utf-8"))
+        except Exception:
+            _Handler.last_body = {}
         if _Handler.mode == "hata":
             self.send_response(500)
             self.end_headers()
@@ -88,6 +94,49 @@ class ServerTest(unittest.TestCase):
         with self.assertRaises(AdapterError):
             adapter.propose(_task(), 1)
         _Handler.mode = "ok"
+
+    def _son_kullanici_mesaji(self) -> str:
+        messages = _Handler.last_body.get("messages", [])
+        return next(m["content"] for m in messages if m["role"] == "user")
+
+    def test_prompt_includes_touched_file_contents(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            (repo / "src").mkdir(parents=True)
+            (repo / "src" / "sicaklik.py").write_text(
+                "SENTINEL_ICERIK = 42\n", encoding="utf-8"
+            )
+            adapter = HttpAdapter(
+                f"http://127.0.0.1:{self.port}", "anahtar", "m", repo=repo
+            )
+            adapter.propose(_task(), 1)
+            icerik = self._son_kullanici_mesaji()
+            system = next(
+                m["content"] for m in _Handler.last_body["messages"] if m["role"] == "system"
+            )
+            self.assertIn("--- a/<dosya>", system)
+            self.assertGreaterEqual(int(_Handler.last_body["max_tokens"]), 4096)
+            self.assertIn("SENTINEL_ICERIK = 42", icerik)
+            self.assertIn("   1 | SENTINEL_ICERIK = 42", icerik)
+            self.assertIn("src/sicaklik.py", icerik)
+
+    def test_prompt_context_bounded_and_skips_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            (repo / "src").mkdir(parents=True)
+            (repo / "src" / "sicaklik.py").write_text("x" * 30000, encoding="utf-8")
+            adapter = HttpAdapter(
+                f"http://127.0.0.1:{self.port}", "anahtar", "m", repo=repo
+            )
+            task = Task(
+                "T2", "buyuk dosya", ChangeClass.C2,
+                touches=("src/sicaklik.py", "yok/olmayan.py"),
+            )
+            adapter.propose(task, 1)
+            icerik = self._son_kullanici_mesaji()
+            self.assertLess(len(icerik), 16000)
+            self.assertIn("kesildi", icerik)
+            self.assertNotIn("yok/olmayan.py ---", icerik)
 
     def test_missing_server_fails_closed(self):
         adapter = HttpAdapter("http://127.0.0.1:1", "anahtar", "m", timeout=2)

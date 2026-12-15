@@ -64,16 +64,17 @@ class EvalRunTest(unittest.TestCase):
         home = Path(self._t.name) / "home"
         runner_dir = home / "eval_set"
         runner_dir.mkdir(parents=True)
+        marker = Path(self._t.name) / "runner-marker.txt"
         (runner_dir / "runner.py").write_text(
             "from pathlib import Path\n"
-            "Path('runner-marker.txt').write_text('ran', encoding='utf-8')\n"
+            f"Path(r'{marker}').write_text('ran', encoding='utf-8')\n"
             "print('KOSONUC={\"gecen\": 0, \"toplam\": 90, \"hatalar\": [\"sentinel\"]}')\n",
             encoding="utf-8",
         )
         with mock.patch.dict(os.environ, {"KOVAN_HOME": str(home)}):
             s = run_eval(self.REPO, SET)
         self.assertEqual(s["skor"], 0.0)
-        self.assertTrue((self.REPO / "runner-marker.txt").exists())
+        self.assertTrue(marker.exists())
 
     def test_baseline_full_score(self):
         s = run_eval(self.REPO, SET)
@@ -85,6 +86,18 @@ class EvalRunTest(unittest.TestCase):
         mevcut = (self.REPO / "sicaklik.py").read_text(encoding="utf-8")
         s = run_eval(self.REPO, SET, _diff(mevcut + "# gozlem: eval v1\n"))
         self.assertEqual(s["skor"], 1.0)
+
+    def test_repo_restored_after_successful_eval(self):
+        # Live-smoke diagnosis: a successful eval left the model diff
+        # applied in the target repo (docstring promises always-reset).
+        mevcut = (self.REPO / "sicaklik.py").read_text(encoding="utf-8")
+        s = run_eval(self.REPO, SET, _diff(mevcut + "# gozlem: eval v1\n"))
+        self.assertEqual(s["skor"], 1.0)
+        status = subprocess.run(
+            ["git", "-C", str(self.REPO), "status", "--porcelain"],
+            capture_output=True, text=True, timeout=60,
+        ).stdout.strip()
+        self.assertEqual(status, "")
 
     def test_broken_diff_drops_score(self):
         s = run_eval(self.REPO, SET, KIRIK)

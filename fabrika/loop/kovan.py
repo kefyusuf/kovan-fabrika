@@ -362,6 +362,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             anahtar,
             args.model,
             egress_log=Path(args.egress_log) if args.egress_log else None,
+            repo=Path(args.repo) if args.repo else None,
         )
         incelemeci = None
         if args.review_url:

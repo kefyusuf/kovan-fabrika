@@ -6,6 +6,16 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 ## [Unreleased]
 
 ### Added
+- **Live-mode prompt context and apply robustness:** the HTTP
+  adapter now quotes touched files (line-numbered, size-bounded)
+  into the prompt, the system prompt pins diff header/hunk/
+  indentation format, the default token budget rises to 4096 for
+  thinking models, `git apply` accepts zero-context hunks against
+  LF-normalized targets (CRLF checkouts), and `eval_run` now resets
+  the target repo on every exit path — a successful eval previously
+  left the model diff applied. Verified live against a local
+  Ollama model (one acceptance, then a variance rejection; repo
+  clean either way).
 - **queue_build on resources resolution:** the last diagnostic tool
   still assuming the source layout now reads skills via
   `find_resource` and anchors `--runs/--shift-runs/--out` defaults

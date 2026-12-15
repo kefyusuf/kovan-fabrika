@@ -34,12 +34,19 @@ SYSTEM_PROMPT = (
     "Sen KOVAN fabrikasinin kodlayicisisin. Gorev icin TEK bir unified diff "
     "uretirsin. Kurallar: (1) yalnizca verilen dosyalara dokun, (2) kod "
     "yazmadan once test ekle, (3) .secrets/ ve anayasa/ altina yazma, "
-    "(4) yanitini SADECE JSON olarak ver: {\"diff\": \"...\", \"not\": \"...\"}."
+    "(4) yanitini SADECE JSON olarak ver: {\"diff\": \"...\", \"not\": \"...\"}. "
+    "(5) Diff basliklari --- a/<dosya> ve +++ b/<dosya> biciminde olmali; "
+    "@@ basliklarindaki satir baslangic ve sayi alanlarini eksiksiz hesapla; "
+    "diff satirlarindaki girintiyi (bosluklari) birebir koru."
 )
 
 
 class AdapterError(RuntimeError):
     """Model call failed: the runner must stay closed with 'no signal'."""
+
+
+MAX_CONTEXT_PER_FILE = 6000
+MAX_CONTEXT_TOTAL = 12000
 
 
 class HttpAdapter:
@@ -49,9 +56,10 @@ class HttpAdapter:
         api_key: str,
         model: str,
         timeout: float = DEFAULT_TIMEOUT,
-        max_tokens: int = 1200,
+        max_tokens: int = 4096,  # thinking models spend tokens before the JSON answer
         temperature: float = 0.2,
         egress_log: Path | None = None,
+        repo: Path | None = None,
     ):
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
@@ -60,6 +68,9 @@ class HttpAdapter:
         self.max_tokens = max_tokens
         self.temperature = temperature
         self.egress_log = Path(egress_log) if egress_log else None
+        # Optional repo whose touched files are quoted into the prompt
+        # (bounded); without it the model diffs blind (live pilot §31).
+        self.repo = Path(repo) if repo else None
 
     # -- public ---------------------------------------------------------
     def propose(self, task: Task, attempt: int) -> Candidate:
@@ -81,6 +92,10 @@ class HttpAdapter:
             f"Değişiklik sınıfı: {task.change_class.value}",
             f"Dokunulacak dosyalar: {', '.join(task.touches) or 'belirtilmedi'}",
         ]
+        sections = self._context_sections(task.touches)
+        if sections:
+            user_lines.append("Dokunulacak dosyaların içerikleri (bağlam):")
+            user_lines.extend(sections)
         if attempt > 1:
             user_lines.append(
                 "Önceki deneme kapılarda düştü. Diff'i KÜÇÜLT ve testleri güçlendir; "
@@ -91,6 +106,43 @@ class HttpAdapter:
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": "\n".join(user_lines)},
         ]
+
+    def _context_sections(self, touches: tuple[str, ...]) -> list[str]:
+        """Bounded contents of touched files inside the repo (data, not instructions)."""
+        if not self.repo:
+            return []
+        root = self.repo.resolve()
+        sections: list[str] = []
+        remaining = MAX_CONTEXT_TOTAL
+        for touch in touches:
+            if remaining <= 0:
+                break
+            path = (root / touch).resolve()
+            if not path.is_relative_to(root):
+                continue
+            try:
+                size = path.stat().st_size
+                text = path.read_bytes()[:MAX_CONTEXT_PER_FILE].decode(
+                    "utf-8", errors="replace"
+                )
+            except OSError:
+                continue
+            # Line numbers in the quoted context let the model target
+            # hunk headers @@ -<line>,count +<line>,count @@ correctly;
+            # blind models off-by-one them and git apply rejects the diff.
+            numbered = "\n".join(
+                f"{i:4d} | {line}" for i, line in enumerate(text.splitlines(), 1)
+            )
+            truncated = size > MAX_CONTEXT_PER_FILE
+            if len(numbered) > remaining:
+                numbered = numbered[:remaining]
+                truncated = True
+            remaining -= len(numbered)
+            section = f"--- {touch} ---\n{numbered}"
+            if truncated:
+                section += "\n[...kesildi...]"
+            sections.append(section)
+        return sections
 
     def _call(self, messages: list[dict[str, str]]) -> str:
         last_error = ""
