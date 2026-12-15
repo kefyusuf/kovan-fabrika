@@ -735,3 +735,31 @@ executed from a prepared workdir with `$KOVAN_HOME` resources.
 including the new `installed-smoke` job — run 49525827131 (tests on
 3.11/3.12/3.13 plus smoke). Merged under the maintainer's recorded
 merge-on-green decision.
+
+---
+
+## 26. Gate-order reconciliation (issue #2 slice 4 · December 15, 2026)
+
+**Finding:** three documents stated three gate orders. The executed
+decision order (identical in `gates.yaml`, `gates-live.yaml` and
+`runner.Spec.defaults()`) is policy → lint → types → tests →
+provenance → review → eval → cost; profiles differ only in
+`blocking` flags. README/CONTRIBUTING claimed tests/provenance came
+before lint/types, and SYSTEM §5 listed gates in fault-ownership
+order. QUALITY.md already matched the executed order. SYSTEM's live
+note also still called eval warning-only although eval v1 blocks at
+0.90.
+
+**Decision (ADR-F14):** `gates.yaml` order is canonical; documents
+were reconciled to it with no semantic change. Decision order is
+distinguished from measurement collection: live signals are collected
+in the adapter's `propose` (real test run, eval, review) before gate
+decisions, so fail-fast does not short-circuit measurement cost;
+dry signals are fixtures. Order changes require an ADR; profile
+blocking changes keep the dated-rationale rule.
+
+**TDD evidence:** a gate-order inventory test (parsed from
+`gates.yaml`, asserted against both profiles, README, CONTRIBUTING
+and the SYSTEM §5 table) was red on the old documents, green after
+reconciliation. Local evidence: discovery Ran 193 tests OK; ruff and
+mypy clean.
