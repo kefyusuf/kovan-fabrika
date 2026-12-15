@@ -361,6 +361,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             args.base_url,
             anahtar,
             args.model,
+            timeout=args.model_timeout,
             egress_log=Path(args.egress_log) if args.egress_log else None,
             repo=Path(args.repo) if args.repo else None,
         )
@@ -370,7 +371,9 @@ def cmd_run(args: argparse.Namespace) -> int:
             if not i_anahtar:
                 print("HATA: incelemeci anahtarı yok — --review-key-file veya KOVAN_API_KEY")
                 return 2
-            incelemeci = Reviewer(args.review_url, i_anahtar, args.review_model)
+            incelemeci = Reviewer(
+                args.review_url, i_anahtar, args.review_model, timeout=args.model_timeout
+            )
             # Bağımsız incelemeci devrede: review kapısı bloklayıcıya yükselir
             # (gates-live.yaml'daki geçici uyarıcı durum bu koşuda kapanır).
             spec.gates = [
@@ -669,6 +672,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--egress-log", default="", help="dış çağrı denetim dosyası (JSONL)")
     r.add_argument("--review-url", default="", help="bağımsız incelemeci uç noktası")
     r.add_argument("--review-model", default="")
+    r.add_argument("--model-timeout", type=float, default=60.0, help="model/incelemeci çağrı zaman aşımı (sn)")
     r.add_argument("--review-key-file", default="")
     r.add_argument(
         "--test-command",
@@ -704,6 +708,7 @@ def main(argv: list[str] | None = None) -> int:
                 "repo": str,
                 "test_command": str,
                 "model": str,
+                "model_timeout": float,
                 "base_url": str,
                 "key_file": str,
                 "eval_set": str,

@@ -442,7 +442,15 @@ class Loop:
     def _run_task(self, task: Task) -> None:
         attempt = 1
         while attempt <= self.spec.max_attempts:
-            candidate = self.adapter.propose(task, attempt)
+            try:
+                candidate = self.adapter.propose(task, attempt)
+            except Exception as exc:  # adapter failure = no signal (fail-closed)
+                candidate = Candidate(
+                    task_id=task.id,
+                    tokens=0,
+                    diff="",
+                    signals={"adapter_hatasi": str(exc)[:200]},
+                )
             self._persist_diff(task, attempt, candidate)
             self._spend(candidate.tokens)
 

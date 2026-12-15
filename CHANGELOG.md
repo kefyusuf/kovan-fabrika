@@ -8,6 +8,15 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 ## [0.3.1] — 2026-12-15
 
 ### Added
+- **Live adapter robustness (week-1 follow-up):** `--model-timeout`
+  (also `model_timeout` in user.yaml) drives both model and reviewer
+  HTTP timeouts; the adapter recounts unified-diff hunk headers
+  from the diff body (models miscount them) and normalizes blank
+  context lines to proper space-prefixed form; `Loop` converts
+  adapter exceptions into fail-closed candidates instead of
+  crashing the run; `apply_patch` tries plain apply before the
+  `--unidiff-zero` fallback. Live week-1 run 3 accepted its first
+  chained task end to end (all blocking gates OK).
 - **Live pilot week 1 (local model):** `pilot-live-backlog.yaml`
   (three chained additive tasks on a clone target) and the week-1
   protocol in `PILOT.md` (Ollama producer `qwen3:8b`, separate

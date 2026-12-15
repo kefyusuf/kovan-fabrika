@@ -138,6 +138,62 @@ class ServerTest(unittest.TestCase):
             self.assertIn("kesildi", icerik)
             self.assertNotIn("yok/olmayan.py ---", icerik)
 
+    def test_recount_fixes_wrong_hunk_counts(self):
+        from adapter_http import recount_hunks
+
+        wrong = (
+            "--- a/sicaklik.py\n+++ b/sicaklik.py\n@@ -35 +36 @@\n"
+            " # muhafaza: eval v1\n"
+            " \n"
+            "-def istatistik(degerler):\n"
+            "+def istatistik(degerler):\n"
+            "+    return 1\n"
+        )
+        fixed = recount_hunks(wrong)
+        self.assertIn("@@ -35,3 +36,4 @@", fixed)
+        self.assertIn("-def istatistik(degerler):", fixed)
+        self.assertIn("+    return 1", fixed)
+
+    def test_recount_preserves_correct_diff(self):
+        from adapter_http import recount_hunks
+
+        good = (
+            "--- a/x.py\n+++ b/x.py\n@@ -1,2 +1,2 @@ def f():\n"
+            " a\n"
+            "-b\n"
+            "+c\n"
+        )
+        self.assertEqual(recount_hunks(good), good)
+
+    def test_recount_multiple_hunks_and_no_newline_marker(self):
+        from adapter_http import recount_hunks
+
+        diff = (
+            "diff --git a/x.py b/x.py\n--- a/x.py\n+++ b/x.py\n"
+            "@@ -1,1 +1,1 @@\n-a\n+b\n"
+            "@@ -9,9 +9,9 @@\n c\n-d\n+e\n\\ No newline at end of file\n"
+            "diff --git a/y.py b/y.py\n--- a/y.py\n+++ b/y.py\n"
+            "@@ -1,1 +1,2 @@\n x\n+y\n"
+        )
+        fixed = recount_hunks(diff)
+        self.assertIn("@@ -1,1 +1,1 @@", fixed)
+        self.assertIn("@@ -9,2 +9,2 @@", fixed)
+        self.assertIn("@@ -1,1 +1,2 @@", fixed)
+
+    def test_recount_counts_blank_context_lines(self):
+        from adapter_http import recount_hunks
+
+        diff = (
+            "--- a/x.py\n+++ b/x.py\n@@ -1,9 +1,9 @@\n"
+            " a\n"
+            "\n"
+            "-b\n"
+            "+c\n"
+            " d\n"
+        )
+        fixed = recount_hunks(diff)
+        self.assertIn("@@ -1,4 +1,4 @@", fixed)
+
     def test_missing_server_fails_closed(self):
         adapter = HttpAdapter("http://127.0.0.1:1", "anahtar", "m", timeout=2)
         with self.assertRaises(AdapterError):

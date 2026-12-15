@@ -45,6 +45,66 @@ class AdapterError(RuntimeError):
     """Model call failed: the runner must stay closed with 'no signal'."""
 
 
+_HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$")
+
+
+def recount_hunks(diff: str) -> str:
+    """Recompute hunk line counts from the diff body.
+
+    Models routinely miscount hunk headers (live pilot, §45), which
+    makes `git apply` reject otherwise correct diffs. Starts and
+    section headings are preserved; counts are derived from the
+    body lines themselves ('\\' markers count for neither side).
+    """
+    lines = diff.split("\n")
+    out: list[str] = []
+    i = 0
+    while i < len(lines):
+        match = _HUNK_RE.match(lines[i])
+        if not match:
+            out.append(lines[i])
+            i += 1
+            continue
+        body: list[str] = []
+        old_count = new_count = 0
+        j = i + 1
+        while j < len(lines):
+            line = lines[j]
+            if _HUNK_RE.match(line) or line.startswith(
+                ("diff --git ", "--- ", "+++ ")
+            ):
+                break
+            if line == "" and j < len(lines) - 1:
+                # Empty context line (missing leading space): count it
+                # for both sides and emit it as a proper " " context
+                # line. The final split artifact (after the trailing
+                # newline) is not a body line.
+                old_count += 1
+                new_count += 1
+                body.append(" ")
+                j += 1
+                continue
+            elif line.startswith("\\"):
+                pass
+            elif line.startswith("-"):
+                old_count += 1
+            elif line.startswith("+"):
+                new_count += 1
+            elif line.startswith(" "):
+                old_count += 1
+                new_count += 1
+            else:
+                break
+            body.append(line)
+            j += 1
+        out.append(
+            f"@@ -{match.group(1)},{old_count} +{match.group(3)},{new_count} @@{match.group(5)}"
+        )
+        out.extend(body)
+        i = j
+    return "\n".join(out)
+
+
 MAX_CONTEXT_PER_FILE = 6000
 MAX_CONTEXT_TOTAL = 12000
 
@@ -81,7 +141,7 @@ class HttpAdapter:
         return Candidate(
             task_id=task.id,
             tokens=0,  # the real bill comes from the provider; not measured here
-            diff=str(data["diff"]),
+            diff=recount_hunks(str(data["diff"])),
             signals={"not": str(data.get("not", ""))[:400]},
         )
 
