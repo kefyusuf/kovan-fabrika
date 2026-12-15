@@ -6,6 +6,13 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 ## [Unreleased]
 
 ### Changed
+- **Hashed dependency locks (issue #9 slice 1):** `requirements.lock`
+  (runtime, compiled from `pyproject.toml`) and
+  `requirements-ci.lock` (CI tools, from `requirements-ci.in`) pin
+  exact versions with sha256 hashes for every wheel/sdist; CI and
+  the installed-wheel smoke now install from the locks instead of
+  floating ranges. Regenerate with pip-compile (commands in the
+  lock headers / `requirements-ci.in`).
 - **Gate-order documentation reconciled (issue #2 slice 4, ADR-F14):**
   README, CONTRIBUTING and the SYSTEM §5 table now state the executed
   decision order (`policy → lint → types → tests → provenance →

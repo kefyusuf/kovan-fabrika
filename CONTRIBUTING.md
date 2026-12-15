@@ -13,7 +13,10 @@ python tests/test_kovan_cli.py                # smoke test
 python kovan.py plan                          # dry mode: zero tokens
 ```
 
-Requirements: Python ≥ 3.11, `pyyaml>=6,<7`. Live mode is **optional** and
+Requirements: Python ≥ 3.11, `pyyaml>=6,<7`. CI installs exact hashed
+locks (`fabrika/requirements.lock` for runtime, `requirements-ci.lock`
+for tools; regenerate with pip-compile, see `requirements-ci.in`).
+Live mode is **optional** and
 works with your own API key; no test ever calls a model.
 
 **Fresh-clone note:** `fabrika/loop/ornek-repo` ships as files only (no git

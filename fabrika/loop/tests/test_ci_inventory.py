@@ -59,8 +59,7 @@ class WorkflowContractTest(unittest.TestCase):
         text = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("ruff check", text)
         self.assertIn("mypy", text)
-        self.assertIn("ruff==", text)  # pinned tool versions
-        self.assertIn("mypy==", text)
+        # Tool versions are pinned in requirements-ci.lock (LockfileTest).
         self.assertNotIn("continue-on-error", text)
         self.assertNotIn("|| true", text)
 
@@ -84,6 +83,25 @@ class WorkflowContractTest(unittest.TestCase):
             r"tests/(?:skills/)?test_\w+\.py", WORKFLOW.read_text(encoding="utf-8")
         )
         self.assertEqual(found, [])
+
+
+class LockfileTest(unittest.TestCase):
+    def test_lockfiles_exist_with_hashes_and_declared_versions(self):
+        runtime = (ROOT / "fabrika" / "requirements.lock").read_text(encoding="utf-8")
+        ci = (ROOT / "fabrika" / "requirements-ci.lock").read_text(encoding="utf-8")
+        for text in (runtime, ci):
+            self.assertIn("--hash=sha256:", text)
+            match = re.search(r"^pyyaml==(\d+)\.(\d+)\.(\d+)", text, re.M)
+            self.assertIsNotNone(match, "pyyaml must be pinned in both locks")
+            self.assertEqual(int(match.group(1)), 6)  # declared range >=6,<7
+        self.assertNotRegex(runtime, r"(?m)^ruff==")
+        self.assertRegex(ci, r"(?m)^ruff==0\.17\.5")
+        self.assertRegex(ci, r"(?m)^mypy==2\.4\.1")
+
+    def test_workflow_installs_from_lockfile(self):
+        text = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("requirements-ci.lock", text)
+        self.assertNotIn("ruff==", text)  # pins live in requirements-ci.in/lock
 
 
 class GateOrderDocTest(unittest.TestCase):
