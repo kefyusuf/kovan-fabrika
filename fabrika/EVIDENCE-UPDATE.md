@@ -730,3 +730,8 @@ evidence: discovery Ran 192 tests OK; ruff and mypy clean (21 files);
 `smoke_installed.py` PASS on Windows — wheel built, installed into a
 fresh venv outside the checkout, installed `kovan plan` and `run`
 executed from a prepared workdir with `$KOVAN_HOME` resources.
+
+**PR flow:** branch `fix/2-installed-resources` → PR #7. CI green
+including the new `installed-smoke` job — run 49525827131 (tests on
+3.11/3.12/3.13 plus smoke). Merged under the maintainer's recorded
+merge-on-green decision.
