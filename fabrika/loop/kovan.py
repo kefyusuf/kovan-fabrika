@@ -419,6 +419,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             "doluluk": karar.occupancy,
             "defter": {"ok": ok, "kayit": kayit, "neden": neden},
             "sbom": "sbom.json",
+            "diffs": "diffs" if (run_dir / "diffs").exists() else None,
         }
     )
     (run_dir / "ozet.json").write_text(

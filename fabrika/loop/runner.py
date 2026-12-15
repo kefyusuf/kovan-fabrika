@@ -428,10 +428,22 @@ class Loop:
     def _drop(self, task: Task) -> None:
         self.pending = [t for t in self.pending if t is not task]
 
+    def _persist_diff(self, task: Task, attempt: int, candidate: Candidate) -> None:
+        """Save every proposed diff under the run dir for post-hoc diagnosis."""
+        if not candidate.diff:
+            return
+        safe_id = "".join(c if c.isalnum() or c in "_.-" else "_" for c in task.id)
+        directory = self.workdir / "diffs"
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / f"{safe_id}-a{attempt}.diff").write_text(
+            candidate.diff, encoding="utf-8"
+        )
+
     def _run_task(self, task: Task) -> None:
         attempt = 1
         while attempt <= self.spec.max_attempts:
             candidate = self.adapter.propose(task, attempt)
+            self._persist_diff(task, attempt, candidate)
             self._spend(candidate.tokens)
 
             if self.budget_left < 0:
