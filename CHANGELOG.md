@@ -5,6 +5,8 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 
 ## [Unreleased]
 
+## [0.3.1] — 2026-12-15
+
 ### Added
 - **eval_run error-path tests:** invalid repo, empty set, runner
   timeout, missing/malformed runner output and CLI exit codes are
