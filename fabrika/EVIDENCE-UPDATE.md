@@ -1039,3 +1039,8 @@ manual driver, not a library module. Workflow edit approved by the
 maintainer (PILOT-5 is C3 because `.github/workflows/` is a
 forbidden path for autonomous changes). Verified locally with the
 exact CI commands: 213 tests OK, report TOTAL 86%, rc 0.
+
+**PR flow:** branch `fix/pilot-5-coverage-gate` → PR #19. CI green
+including the coverage gate on 3.11/3.12/3.13 and installed-smoke —
+run 49544881277. Merged under the maintainer's recorded merge-on-green
+decision (workflow edit explicitly approved).
