@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -10,7 +10,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from compliance import extract_dependencies, has_dependency_change, scan_copy_blocks, signal  # noqa: E402
+from compliance import (
+    extract_dependencies,
+    has_dependency_change,
+    scan_copy_blocks,
+    signal,
+)
 
 REPO = Path(__file__).resolve().parent.parent / "ornek-repo"
 
@@ -120,7 +125,6 @@ class temp_text_file:
 
     def __exit__(self, *a):
         self.yol.unlink(missing_ok=True)
-import subprocess
 
 
 def _git_repo(dizin, dosyalar):
@@ -219,14 +223,12 @@ class CopyBlockTest(unittest.TestCase):
             self.assertGreaterEqual(bulgular[0]["skor"], 0.90)
 
     def test_short_similar_function_info_level(self):
-        kopya = UZUN_FN.splitlines()[0] + "\n    return 1\n"
         diff = "--- a/kisa.py\n+++ b/kisa.py\n@@ -0,0 +1,2 @@\n+def kisa(a):\n+    return a\n"
         s = signal(diff, repo=self.repo)
         self.assertTrue(s["provenance"])
         self.assertEqual(s["kopya_blok"], [])
 
     def test_unrelated_new_function_clean(self):
-        ilgisiz = UZUN_FN.replace("hesapla", "bambaska").replace("+", "x")  # yer tutucu
         yeni = (
             "def bambaska(veriler):\n"
             "    sonuc = 0\n"

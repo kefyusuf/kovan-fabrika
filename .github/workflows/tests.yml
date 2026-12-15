@@ -19,12 +19,18 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Dependencies
-        run: pip install pyyaml
+        run: pip install pyyaml "ruff==0.17.5" "mypy==2.4.1"
       - name: Bootstrap example repo (tests expect a git repo)
         run: |
           git -C fabrika/loop/ornek-repo init -q
           git -C fabrika/loop/ornek-repo add -A
           git -C fabrika/loop/ornek-repo -c user.name=ci -c user.email=ci@local commit -qm "ornek-repo initial state"
+      - name: Lint (ruff)
+        working-directory: fabrika/loop
+        run: ruff check .
+      - name: Types (mypy)
+        working-directory: fabrika/loop
+        run: python -m mypy --config-file ../pyproject.toml .
       - name: Unit tests (discovery, no model calls)
         working-directory: fabrika/loop
         run: python -m unittest discover -s tests -t .

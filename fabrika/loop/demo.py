@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from runner import Candidate, ChangeClass, Loop, ScriptedAdapter, Spec, Task  # noqa: E402
+from runner import Candidate, ChangeClass, Loop, ScriptedAdapter, Spec, Task
 
 OUT = Path(__file__).resolve().parent / "ornek-cikti"
 

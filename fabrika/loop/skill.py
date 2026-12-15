@@ -24,7 +24,7 @@ import json
 import re
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -96,7 +96,11 @@ def skills_tara(skills_dir: Path = SKILLS) -> list[dict]:
 
 
 def _frontmatter(dosya: Path) -> dict:
-    veri = {"ad": dosya.parent.name, "dosya": str(dosya), "durum": "proposed"}
+    veri: dict[str, str | list[str]] = {
+        "ad": dosya.parent.name,
+        "dosya": str(dosya),
+        "durum": "proposed",
+    }
     satirlar = dosya.read_text(encoding="utf-8").splitlines()
     icinde = False
     for satir in satirlar:
@@ -111,9 +115,10 @@ def _frontmatter(dosya: Path) -> dict:
                 veri["durum"] = v.strip()  # 'status' alanı 'durum' olarak sunulur
             else:
                 veri[k.strip()] = v.strip()
-    if "evidence" in veri:
+    evidence = veri.get("evidence")
+    if isinstance(evidence, str):
         veri["evidence_liste"] = [
-            x.strip(" []\"'") for x in veri["evidence"].split(",") if x.strip(" []\"'")
+            x.strip(" []\"'") for x in evidence.split(",") if x.strip(" []\"'")
         ]
     return veri
 
@@ -179,7 +184,7 @@ def aktiflestir(ad: str, onay: str, skills_dir: Path = SKILLS) -> tuple[bool, st
     durum_degistir(
         dosya,
         "active",
-        f"aktiflesme: {datetime.now(timezone.utc).strftime('%Y-%m-%d')} · onay: {onay}",
+        f"aktiflesme: {datetime.now(UTC).strftime('%Y-%m-%d')} · onay: {onay}",
     )
     return True, "aktifleşti"
 
@@ -187,14 +192,14 @@ def aktiflestir(ad: str, onay: str, skills_dir: Path = SKILLS) -> tuple[bool, st
 def kullanim_yaz(skills_dir: Path, ad: str) -> None:
     """Beceri tetiklendiğinde kullanım sayacı (Çürüme raporunun girdisi)."""
     dosya = skills_dir / "kullanim.jsonl"
-    kayit = {"ad": ad, "ts": datetime.now(timezone.utc).isoformat()}
+    kayit = {"ad": ad, "ts": datetime.now(UTC).isoformat()}
     with dosya.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(kayit, ensure_ascii=False) + "\n")
 
 
 def rapor(skills_dir: Path = SKILLS, simdi: datetime | None = None) -> dict:
     """Aktif becerilerin kullanım yaşı; STALE_GUN üstü çürüme önerisi."""
-    simdi = simdi or datetime.now(timezone.utc)
+    simdi = simdi or datetime.now(UTC)
     kullanim: dict[str, str] = {}
     kullanim_dosya = skills_dir / "kullanim.jsonl"
     if kullanim_dosya.exists():

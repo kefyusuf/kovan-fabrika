@@ -5,12 +5,12 @@ from __future__ import annotations
 import sys
 import tempfile
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import skill  # noqa: E402
+import skill
 
 GERCEK_TEST = "tests/skills/test_tests_kapisi.py"
 
@@ -89,10 +89,10 @@ class YasamTest(unittest.TestCase):
                 "---\nname: " + ad + "\nstatus: active\n---\n", encoding="utf-8"
             )
         skill.kullanim_yaz(d, "a")
-        eski = datetime.now(timezone.utc) - timedelta(days=100)
+        eski = datetime.now(UTC) - timedelta(days=100)
         with (d / "kullanim.jsonl").open("a", encoding="utf-8") as fh:
             fh.write(json.dumps({"ad": "b", "ts": eski.isoformat()}) + "\n")
-        r = skill.rapor(d, simdi=datetime.now(timezone.utc))
+        r = skill.rapor(d, simdi=datetime.now(UTC))
         harita = {x["ad"]: x for x in r["beceriler"]}
         self.assertFalse(harita["a"]["cürüme_onerisi"])
         self.assertTrue(harita["b"]["cürüme_onerisi"])

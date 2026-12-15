@@ -668,3 +668,37 @@ environment qualification, gate-order documentation reconciliation
 **PR flow:** branch `fix/2-ci-discovery-matrix` → PR #5. CI succeeded
 on all three matrix versions (3.11 / 3.12 / 3.13) — run 49519800451.
 Merged under the maintainer's recorded merge-on-green decision.
+
+---
+
+## 24. Lint/type baselines in CI (issue #2 slice 2 · December 15, 2026)
+
+**Finding:** the factory's own gates.yaml declares lint and types
+blocking, but CI ran neither tool. Measured baseline: 135 ruff
+findings under default rules; mypy could not even start (duplicate
+module names from `eval_set/runner.py` and the sample repo), and on
+the 19 loop modules it reported 21 errors in 10 files.
+
+**Baseline adopted (pyproject, pinned CI tools ruff 0.17.5 / mypy
+2.4.1):** ruff select E/F/I/UP/SIM/RUF with E501 ignored (no
+formatter adopted yet) and RUF001–003 ignored (they flag Turkish
+runtime strings, which are a product contract); fixture trees
+excluded. Mypy at python_version 3.11 over the loop modules; tests
+and fixture trees excluded for now, PyYAML override documented.
+
+**TDD evidence:** two inventory tests were added first (workflow
+blocks on ruff+mypy with pinned versions and no `continue-on-error` /
+`|| true`; pyproject declares both configs) — red on the old workflow,
+green after. Clearing the baseline: 94 safe autofixes plus manual
+fixes, including three real defects — a possibly-None regex match in
+the night scan (`shift.py`), int token types mixed into compliance
+structure signatures, and dead mask/skip computations. `ChangeClass`
+became a `StrEnum`; `ScriptedAdapter` now takes a `Mapping`.
+
+**Result (local):** discovery Ran 187 tests OK (21 files); `ruff
+check .` clean; `mypy` clean on 19 files; retro/log-health/drill/
+compileall exit 0.
+
+**PR flow:** branch `fix/2-ruff-mypy-baseline` → PR #6. CI succeeded
+on 3.11 / 3.12 / 3.13 with the new lint/type steps — run 49524650229.
+Merged under the maintainer's recorded merge-on-green decision.

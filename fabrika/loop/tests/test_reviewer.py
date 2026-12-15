@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from reviewer import Reviewer, ReviewerError  # noqa: E402
+from reviewer import Reviewer, ReviewerError
 
 
 class _Sunucu(BaseHTTPRequestHandler):
@@ -26,10 +26,15 @@ class _Sunucu(BaseHTTPRequestHandler):
             karar = {"onay": False, "gerekce": "spec kapsami disina cikiyor", "bulgular": ["x.py"]}
         else:
             govde = json.dumps({"choices": [{"message": {"content": "JSON degil"}}]}).encode()
-            self.send_response(200); self.end_headers(); self.wfile.write(govde); return
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(govde)
+            return
         govde = json.dumps({"choices": [{"message": {"content": json.dumps(karar, ensure_ascii=False)}}]}).encode()
-        self.send_response(200); self.send_header("Content-Type", "application/json")
-        self.end_headers(); self.wfile.write(govde)
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(govde)
     def log_message(self, *a):
         pass
 

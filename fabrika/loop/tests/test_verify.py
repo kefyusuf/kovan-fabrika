@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from verify import repo_is_valid, measure_tests, apply_patch  # noqa: E402
+from verify import apply_patch, measure_tests, repo_is_valid
 
 REPO = Path(__file__).resolve().parent.parent / "ornek-repo"
 KOMUT = "python -m unittest discover -s tests -t ."

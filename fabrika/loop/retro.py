@@ -17,8 +17,9 @@ import argparse
 import json
 import sys
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -148,7 +149,7 @@ def mekanik_checkler(istatik: dict, dersler: dict, beceriler: list[dict]) -> lis
 
 
 def uret(runs: Path, vardiya_runs: Path, out: Path, bugun: datetime | None = None) -> dict:
-    bugun = bugun or datetime.now(timezone.utc)
+    bugun = bugun or datetime.now(UTC)
     hafta = bugun.strftime("%G-W%V")
     ledgerler = sorted(runs.glob("*/ledger.jsonl"))
 
@@ -176,7 +177,7 @@ def uret(runs: Path, vardiya_runs: Path, out: Path, bugun: datetime | None = Non
     beceriler = skills_tara(BURASI / "skills")
     vardiya_raporlari = len(list(vardiya_runs.glob("*/sabah-raporu.md")))
 
-    istatik = {
+    istatik: dict[str, Any] = {
         "koşu": len(ozetler),
         "kabul": kabul,
         "blok": blok,

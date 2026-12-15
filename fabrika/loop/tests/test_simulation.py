@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import simulation  # noqa: E402
+import simulation
 
 REPO = simulation.BURASI / "ornek-repo"
 

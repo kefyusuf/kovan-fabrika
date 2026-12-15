@@ -2,18 +2,16 @@
 
 from __future__ import annotations
 
-import contextlib
-import io
 import json
 import sys
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import retro  # noqa: E402
+import retro
 
 
 def _kur(tmp: Path):
@@ -135,7 +133,7 @@ class LogSaglikTest(unittest.TestCase):
             runs.mkdir()
             (runs / "gece-bozuk.log").write_text("Traceback: x\n", encoding="utf-8")
             out = tmp_path / "out"
-            sonuc = retro.uret(runs, tmp_path / "vr", out, bugun=datetime(2026, 11, 16, tzinfo=timezone.utc))
+            sonuc = retro.uret(runs, tmp_path / "vr", out, bugun=datetime(2026, 11, 16, tzinfo=UTC))
             self.assertEqual(sonuc["istatik"]["log_bozuk"], 1)
             checkler = [c for c in sonuc["checkler"] if "--log-health" in c["komut"]]
             self.assertTrue(checkler, "bozuk log varken --log-health checki uretilmedi")

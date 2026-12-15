@@ -10,8 +10,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import queue_build  # noqa: E402
-import yaml  # noqa: E402
+import queue_build
+import yaml
 
 
 def _setup(tmp: Path):

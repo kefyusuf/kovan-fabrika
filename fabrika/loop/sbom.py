@@ -20,7 +20,7 @@ import importlib.metadata as im
 import json
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import console
@@ -71,7 +71,7 @@ def scan_repo(repo: Path) -> dict:
 def _distribution_names(module: str) -> list[str]:
     try:
         return im.packages_distributions().get(module, [])
-    except Exception:  # noqa: BLE001
+    except Exception:
         return []
 
 
@@ -86,11 +86,11 @@ def _version(module: str, lock: dict[str, str] | None = None) -> str:
             return lock[dist_key]
     try:
         return im.version(module)
-    except Exception:  # noqa: BLE001 — package not installed
+    except Exception:
         for dist in _distribution_names(module):
             try:
                 return im.version(dist)
-            except Exception:  # noqa: BLE001
+            except Exception:
                 pass
         return "NOASSERTION"
 
@@ -117,7 +117,7 @@ def lock_versions(repo: Path) -> dict[str, str]:
                 if "==" in dep:
                     name, ver = dep.split("==", 1)
                     versions[name.strip().lower().replace("_", "-")] = ver.strip()
-        except Exception:  # noqa: BLE001 — a broken pyproject must not break the SBOM
+        except Exception:
             pass
     return versions
 
@@ -141,7 +141,7 @@ def _project_identity(repo: Path) -> dict:
 def build_spdx(repo: Path) -> dict:
     scan = scan_repo(repo)
     lock = lock_versions(repo)
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     identity = _project_identity(repo)
     is_kovan = identity["name"] == "kovan-fabrika"
     root_package = {
@@ -176,7 +176,7 @@ def build_spdx(repo: Path) -> dict:
         "name": repo.name,
         "documentNamespace": f"https://kovan.local/spdx/{repo.name}",
         "creationInfo": {"created": now, "creators": ["Tool: KOVAN-0.2"]},
-        "packages": [root_package] + packages,
+        "packages": [root_package, *packages],
         "relationships": [
             {
                 "spdxElementId": "SPDXRef-DOCUMENT",

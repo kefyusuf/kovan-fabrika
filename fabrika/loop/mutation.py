@@ -33,8 +33,8 @@ import console
 
 console.prepare()
 
-from verify import run_test_command  # noqa: E402
 from eval_run import run_eval as eval_run_fn  # noqa: E402
+from verify import run_test_command  # noqa: E402
 
 BURASI = Path(__file__).resolve().parent
 BINOP = {ast.Add: ast.Sub, ast.Sub: ast.Add, ast.Mult: ast.Div, ast.Div: ast.Mult, ast.Mod: ast.Mult}
@@ -78,7 +78,12 @@ def generate_mutant(source: str, index: int) -> tuple[str, str] | None:
         if kind == "bool" and isinstance(node, ast.Constant):
             node.value = not node.value
             return f"satır {line}: bool ters çevrildi", ast.unparse(new_tree) + "\n"
-        if kind == "number" and isinstance(node, ast.Constant):
+        if (
+            kind == "number"
+            and isinstance(node, ast.Constant)
+            and isinstance(node.value, (int, float))
+            and not isinstance(node.value, bool)
+        ):
             node.value = node.value + 1
             return f"satır {line}: sabit+1", ast.unparse(new_tree) + "\n"
     return None
@@ -119,7 +124,7 @@ def run(repo: Path, eval_set_file: Path, test_command: str, max_mutants: int = 1
             eval_result = eval_run_fn(clone, eval_set_file)
             try:
                 tests_ok, _ = run_test_command(clone, test_command)
-            except Exception:  # noqa: BLE001
+            except Exception:
                 tests_ok = False
             killed = eval_result["skor"] < 1.0 or not tests_ok
             records.append(

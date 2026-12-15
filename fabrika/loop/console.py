@@ -12,13 +12,15 @@ Output is not lost; the process keeps living.
 
 from __future__ import annotations
 
+import contextlib
 import sys
 
 
 def prepare() -> None:
     """Reconfigures stdout/stderr as UTF-8 + replace."""
     for stream in (sys.stdout, sys.stderr):
-        try:
-            stream.reconfigure(encoding="utf-8", errors="replace")
-        except (AttributeError, ValueError):
-            pass  # test environment uses string IO; leave it alone
+        # Test environment uses string IO (no reconfigure); leave it alone.
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            with contextlib.suppress(ValueError):
+                reconfigure(encoding="utf-8", errors="replace")

@@ -26,18 +26,18 @@ import hashlib
 import json
 import math
 import time
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
-from typing import Any, Iterable, Protocol, Sequence
-
+from typing import Any, Protocol
 
 # --------------------------------------------------------------------------
 # Change classes (ADR-F08)
 # --------------------------------------------------------------------------
 
 
-class ChangeClass(str, Enum):
+class ChangeClass(StrEnum):
     """How much "structure" a change carries.
 
     C0: spelling/comments/configuration - gates suffice.
@@ -157,7 +157,7 @@ class Spec:
     gates: list[GateSpec] = field(default_factory=list)
 
     @classmethod
-    def defaults(cls) -> "Spec":
+    def defaults(cls) -> Spec:
         return cls(
             gates=[
                 GateSpec("policy", True, order=10),
@@ -172,7 +172,7 @@ class Spec:
         )
 
     @classmethod
-    def load(cls, directory: str | Path, require_goal: bool = True) -> "Spec":
+    def load(cls, directory: str | Path, require_goal: bool = True) -> Spec:
         """Loads from the goal.yaml + gates.yaml files.
 
         With `require_goal=True`, a missing goal contract makes loading fail:
@@ -270,10 +270,11 @@ class Ledger:
             "prev": self._tip,
             "payload": payload,
         }
-        record["hash"] = _hash_record(record)
+        ozet_hash = _hash_record(record)
+        record["hash"] = ozet_hash
         with self.path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
-        self._tip = record["hash"]
+        self._tip = ozet_hash
         return record
 
     def records(self) -> list[dict[str, Any]]:
@@ -326,7 +327,7 @@ class Adapter(Protocol):
 class ScriptedAdapter:
     """For tests and dry runs: answers each task in scripted order."""
 
-    def __init__(self, script: dict[str, Sequence[Candidate]]):
+    def __init__(self, script: Mapping[str, Sequence[Candidate]]):
         self._script = {k: list(v) for k, v in script.items()}
         self.calls: list[tuple[str, int]] = []
 
@@ -567,7 +568,7 @@ class Loop:
         (ADR-F04). It is recorded, never applied automatically.
         """
         fingerprint = hashlib.sha1(
-            f"{failure.gate}|{failure.detail}".encode("utf-8")
+            f"{failure.gate}|{failure.detail}".encode()
         ).hexdigest()[:12]
         count = self._lesson_counts.get(fingerprint, 0) + 1
         self._lesson_counts[fingerprint] = count

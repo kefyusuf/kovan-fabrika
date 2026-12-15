@@ -21,15 +21,11 @@ import contextlib
 import io
 import json
 import sys
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import yaml
-
-from runner import ChangeClass, Ledger, Loop, ScriptedAdapter, Spec, Task
-from shift import run_shift
 
 BURASI = Path(__file__).resolve().parent
 HAVUZ = [
@@ -97,9 +93,10 @@ def _gun_kos(gun: int, saat: float, seed: int, sim_kok: Path) -> dict:
         encoding="utf-8",
     )
 
-    import kovan
-    import io
     import contextlib
+    import io
+
+    import kovan
 
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):

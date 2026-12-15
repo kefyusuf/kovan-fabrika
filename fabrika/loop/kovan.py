@@ -24,26 +24,26 @@ import random
 import sys
 from collections import Counter
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 BURASI = Path(__file__).resolve().parent
 sys.path.insert(0, str(BURASI))
 
-import console
+import console  # noqa: E402
 
 console.prepare()
 
-import yaml
-
-from adapter_http import AdapterError, HttpAdapter  # noqa: E402
 import skill  # noqa: E402
-from verify import measure_tests  # noqa: E402
+import yaml  # noqa: E402
+from adapter_http import AdapterError, HttpAdapter  # noqa: E402
+from capacity import WorkItem, accept, review_hours  # noqa: E402
+from compliance import signal as uyum_sinyali  # noqa: E402
 from eval_run import run_eval as eval_run_fn  # noqa: E402
 from reviewer import Reviewer, ReviewerError  # noqa: E402
-from compliance import signal as uyum_sinyali  # noqa: E402
-from capacity import WorkItem, review_hours, accept  # noqa: E402
 from runner import (  # noqa: E402
+    Adapter,
     Candidate,
     ChangeClass,
     GateSpec,
@@ -53,6 +53,7 @@ from runner import (  # noqa: E402
     Spec,
     Task,
 )
+from verify import measure_tests  # noqa: E402
 
 BURASI = Path(__file__).resolve().parent
 SINIFLAR = {"C0": ChangeClass.C0, "C1": ChangeClass.C1, "C2": ChangeClass.C2, "C3": ChangeClass.C3}
@@ -324,9 +325,9 @@ def cmd_run(args: argparse.Namespace) -> int:
         # Kanarya: yalnızca ilk N iş; kalan kapasite harcanmış sayılır
         # (dürüst muhasebe) ama koşulmaz. Seçim bağımlılık-kapalı olmalı:
         # önkoşulu kanarya dışında kalan iş koşuya giremez.
-        secilen = []
+        secilen: list[WorkItem] = []
         secilen_id: set[str] = set()
-        kalan = []
+        kalan: list[WorkItem] = []
         for g in karar.accepted:
             if len(secilen) < args.canary and all(
                 d in tamamlanan_id or d in secilen_id for d in g.dependencies
@@ -345,13 +346,14 @@ def cmd_run(args: argparse.Namespace) -> int:
     run_dir.mkdir(parents=True, exist_ok=True)
 
     spec = Spec.load(BURASI)
+    adapter: Adapter
     if canli:
         spec.gates = canli_kapilar_yukle(BURASI / "gates-live.yaml")
         anahtar = _anahtar_oku(args.key_file)
         if not anahtar:
             print("HATA: anahtar yok — --key-file veya KOVAN_API_KEY ortam değişkeni")
             return 2
-        ic_adapter = HttpAdapter(
+        ic_adapter: Adapter = HttpAdapter(
             args.base_url,
             anahtar,
             args.model,
@@ -438,7 +440,7 @@ def cmd_run(args: argparse.Namespace) -> int:
                     json.dumps(
                         {
                             "id": task_id,
-                            "ts": datetime.now(timezone.utc).isoformat(),
+                            "ts": datetime.now(UTC).isoformat(),
                             "mode": "live" if canli else "dry",
                         },
                         ensure_ascii=False,
@@ -502,7 +504,7 @@ def cmd_durum(args: argparse.Namespace) -> int:
     )
     vardiya_sayisi = len(list(vardiya_kok.glob("*/sabah-raporu.md")))
 
-    sonuc = {
+    sonuc: dict[str, Any] = {
         "kosu_sayisi": len(kosular),
         "toplam_kabul": kabul,
         "toplam_bloklanan": blok,
@@ -704,7 +706,7 @@ def main(argv: list[str] | None = None) -> int:
             if degerler:
                 for sp in (p, r, v, s, d):
                     sp.set_defaults(**degerler)
-        except Exception as e:  # noqa: BLE001 — bozuk yapılandırma sessizleşmez
+        except Exception as e:
             print(f"UYARI: yapılandırma okunamadı ({e}); varsayılanlarla devam")
 
     args = parser.parse_args(argv)

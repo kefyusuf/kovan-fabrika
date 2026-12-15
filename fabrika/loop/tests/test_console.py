@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from console import prepare  # noqa: E402
+from console import prepare
 
 
 class ConsoleTest(unittest.TestCase):

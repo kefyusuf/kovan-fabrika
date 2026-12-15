@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import mutation  # noqa: E402
+import mutation
 
 REPO = mutation.BURASI / "ornek-repo"
 EVAL_SET = mutation.BURASI / "eval_set" / "sicaklik-v1.jsonl"

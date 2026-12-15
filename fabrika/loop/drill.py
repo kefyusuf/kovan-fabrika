@@ -75,7 +75,7 @@ def run_drill(repo: Path | None = None) -> dict:
             # A2 — ledger verification
             ok, count, reason = Ledger(tmp / "a1" / "ledger.jsonl").verify()
             steps.append(_step("A2 defter doğrulama", ok and count > 0, f"{count} kayıt {reason}"))
-        except Exception as e:  # noqa: BLE001 — the drill reports the error too
+        except Exception as e:
             steps.append(_step("A1/A2 koşu", False, f"istisna: {e}"))
 
         # A3 — stop
@@ -98,7 +98,7 @@ def run_drill(repo: Path | None = None) -> dict:
                 )
             )
             (tmp / "a3" / "STOP").unlink(missing_ok=True)
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             steps.append(_step("A3 durdurma", False, f"istisna: {e}"))
 
         # A5 — chaos: interruption → resume (the runner continues where it left off)
@@ -135,7 +135,7 @@ def run_drill(repo: Path | None = None) -> dict:
                 _step("A5 kaos/resume", complete and second.report.stopped == "is_kalmadi",
                       f"resume kabul={len(second.report.accepted)}")
             )
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             steps.append(_step("A5 kaos/resume", False, f"istisna: {e}"))
 
         # A4 — rollback: the temporary CLONE is dirtied, the real repo is untouched
@@ -164,7 +164,7 @@ def run_drill(repo: Path | None = None) -> dict:
                     _step("A4 geri alma", code == 0 and clean and dirt_removed,
                           f"porcelain={'temiz' if clean else 'kirli'}")
                 )
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             steps.append(_step("A4 geri alma", False, f"istisna: {e}"))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

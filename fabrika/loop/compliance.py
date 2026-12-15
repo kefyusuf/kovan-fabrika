@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import contextlib
 import io
 import json
 import re
@@ -28,6 +29,7 @@ import sys
 import tempfile
 import tokenize
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -35,7 +37,7 @@ import console
 
 console.prepare()
 
-from verify import reset_repo, repo_is_valid, apply_patch  # noqa: E402
+from verify import apply_patch  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -121,8 +123,6 @@ def _structure_signature(code: str) -> list[str]:
     """
     import keyword
 
-    masks = {"NAME": "N", "NUMBER": "#", "STRING": "S"}
-    skip = {"COMMENT", "NL", "NEWLINE", "ENCODING", "ENDMARKER"}
     signature: list[str] = []
     try:
         for tok in tokenize.generate_tokens(io.StringIO(code).readline):
@@ -135,7 +135,7 @@ def _structure_signature(code: str) -> list[str]:
             elif tok.type == tokenize.OP:
                 signature.append(tok.string)
             elif tok.type in (tokenize.INDENT, tokenize.DEDENT):
-                signature.append(tok.type)
+                signature.append(str(tok.type))
     except (tokenize.TokenError, IndentationError, SyntaxError):
         return signature  # continue with a partial signature (fragment code possible)
     return [x for x in signature if x not in {"NEWLINE"}]
@@ -210,10 +210,10 @@ def scan_copy_blocks(repo: Path, diff: str) -> list[dict]:
     added_code = _added_code(diff)
     if not added_code.strip():
         return []
-    try:
-        ast.parse(added_code)  # quick pre-check: discard a fully broken diff
-    except (SyntaxError, ValueError):
-        pass  # a partial diff is possible; the clone application decides
+    # Quick pre-check: discard a fully broken diff. A partial diff is
+    # possible; the clone application decides.
+    with contextlib.suppress(SyntaxError, ValueError):
+        ast.parse(added_code)
 
     tmp = Path(tempfile.mkdtemp(prefix="kovan-kopya-"))
     try:
@@ -290,7 +290,7 @@ def signal(diff: str, allowlist_file: str | Path | None = None, repo: Path | Non
         }
     imports = extract_dependencies(diff)
     if not imports:
-        result = {"provenance": True, "not": "yeni import yok", "paketler": [], "yinelenen_fonksiyon": duplicated}
+        result: dict[str, Any] = {"provenance": True, "not": "yeni import yok", "paketler": [], "yinelenen_fonksiyon": duplicated}
     else:
         allowlisted = read_allowlist(allowlist_file)
         foreign = sorted(m for m in imports if m not in sys.stdlib_module_names and m not in allowlisted)
