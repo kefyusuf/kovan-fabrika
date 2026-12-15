@@ -6,6 +6,10 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 ## [Unreleased]
 
 ### Added
+- **queue_build on resources resolution:** the last diagnostic tool
+  still assuming the source layout now reads skills via
+  `find_resource` and anchors `--runs/--shift-runs/--out` defaults
+  at the working directory.
 - **Coverage baseline gate (PILOT-5):** CI runs the suite under
   coverage (pinned in `requirements-ci.lock`) and fails below
   `fail_under = 85` for the product modules (measured 86% at

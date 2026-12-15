@@ -26,9 +26,8 @@ import console
 
 console.prepare()
 
+from resources import find_resource  # noqa: E402
 from skill import skills_tara  # noqa: E402
-
-BURASI = Path(__file__).resolve().parent
 
 
 def _read_jsonl(path: Path) -> list[dict]:
@@ -110,7 +109,7 @@ def propose_items(runs: Path, shift_runs: Path) -> list[dict]:
             )
 
     # 4. No active skill → memory maintenance (C1)
-    skills = skills_tara(BURASI / "skills")
+    skills = skills_tara(find_resource("skills"))
     if skills and not any(s.get("durum") == "active" for s in skills):
         proposals.append(
             {
@@ -164,9 +163,9 @@ def write_items(proposals: list[dict], out: Path) -> tuple[Path, Path]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="KOVAN kanıtlı iş önerisi üreticisi")
-    parser.add_argument("--runs", default=str(BURASI / "runs"))
-    parser.add_argument("--shift-runs", default=str(BURASI / "vardiya-runs"))
-    parser.add_argument("--out", default=str(BURASI))
+    parser.add_argument("--runs", default=str(Path.cwd() / "runs"))
+    parser.add_argument("--shift-runs", default=str(Path.cwd() / "vardiya-runs"))
+    parser.add_argument("--out", default=str(Path.cwd()))
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
 
