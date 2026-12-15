@@ -854,3 +854,7 @@ locked venv produced `kovan_fabrika-0.3.0` wheel+sdist and an SBOM
 listing pyyaml 6.0.5; discovery Ran 200 tests OK; ruff/mypy clean.
 The release workflow itself cannot run until a tag is pushed; that
 step is staged separately behind maintainer approval.
+
+**PR flow:** branch `fix/9-release-workflow` → PR #12. CI green
+including installed-smoke — run 49533106092. Merged under the
+maintainer's recorded merge-on-green decision; no tag pushed yet.
