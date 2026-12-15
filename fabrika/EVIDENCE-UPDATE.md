@@ -858,3 +858,28 @@ step is staged separately behind maintainer approval.
 **PR flow:** branch `fix/9-release-workflow` → PR #12. CI green
 including installed-smoke — run 49533106092. Merged under the
 maintainer's recorded merge-on-green decision; no tag pushed yet.
+
+---
+
+## 30. First tagged release: v0.3.0 (December 15, 2026)
+
+**First attempt failed honestly:** run 49533742415 built and attested
+the artifacts, then the release step failed — `gh` found no git
+repository because that job has no checkout. PR #13 added the
+explicit `GH_REPO` binding (inventory-tested), the maintainer
+approved re-tagging, the tag was deleted (no release existed yet)
+and re-pushed on the fix commit.
+
+**Successful run:** 49534206023 on tag `v0.3.0` — build (tag↔version
+verified), SBOM, checksums, attest and release jobs all green.
+Published GitHub Release assets, verified after download:
+
+- `kovan_fabrika-0.3.0-py3-none-any.whl` — sha256 71be207e…513a
+- `kovan_fabrika-0.3.0.tar.gz` — sha256 91353e56…23f9
+- `sbom.json` — sha256 d506ab16…7fc03 (kovan-fabrika 0.3.0, pyyaml 6.0.5)
+- `SHA256SUMS` — matches all three artifacts above
+
+`gh attestation verify` on the wheel exits 0 (SLSA Build L2
+provenance from the release workflow). Nothing was published to a
+package index. This is the first git tag and first GitHub Release
+in the project's history; the SemVer claim is now verifiable.
