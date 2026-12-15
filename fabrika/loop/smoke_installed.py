@@ -64,7 +64,14 @@ def main() -> int:
     bin_dir = venv / ("Scripts" if os.name == "nt" else "bin")
     venv_python = bin_dir / ("python.exe" if os.name == "nt" else "python")
     kovan_exe = bin_dir / ("kovan.exe" if os.name == "nt" else "kovan")
-    run([str(venv_python), "-m", "pip", "install", "-q", str(wheels[0]), "pyyaml"], tmp)
+    # Separate invocations: a hashed -r file turns on --require-hashes
+    # for the whole command, which the just-built wheel cannot satisfy.
+    run([str(venv_python), "-m", "pip", "install", "-q", str(wheels[0])], tmp)
+    run(
+        [str(venv_python), "-m", "pip", "install", "-q",
+         "-r", str(FABRIKA / "requirements.lock")],
+        tmp,
+    )
 
     work = tmp / "work"
     work.mkdir()

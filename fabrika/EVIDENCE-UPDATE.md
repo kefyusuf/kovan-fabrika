@@ -767,3 +767,33 @@ mypy clean.
 **PR flow:** branch `fix/2-gate-order-docs` → PR #8. CI green
 including installed-smoke — run 49526855663. Merged under the
 maintainer's recorded merge-on-green decision.
+
+---
+
+## 27. Hashed dependency lockfiles (issue #9 slice 1 · December 15, 2026)
+
+**Finding:** the only runtime dependency was a floating range and CI
+installed it unpinned; tool pins lived in the workflow YAML. Nothing
+about a CI environment was reproducible from the repo alone.
+
+**Fix:** pip-compile locks committed under `fabrika/` —
+`requirements.lock` (compiled from `pyproject.toml`: pyyaml 6.0.5,
+75 wheel/sdist hashes) and `requirements-ci.lock` (from the new
+`requirements-ci.in`: pyyaml, ruff 0.17.5, mypy 2.4.1 and transitive
+deps, 331 hashes, universal resolution incl. environment markers).
+CI installs `-r fabrika/requirements-ci.lock`; the installed-wheel
+smoke installs the runtime lock into its clean venv.
+
+**TDD evidence:** inventory tests pin both locks (hashes present,
+pyyaml within the declared range, tools pinned at 0.17.5/2.4.1,
+runtime lock tool-free) and the workflow's lock-based install — red
+before the locks existed. Local evidence: fresh venv installs the CI
+lock hash-checked (ruff 0.17.5 / mypy 2.4.1 verified); discovery Ran
+195 tests OK; ruff/mypy clean; `smoke_installed.py` PASS (its two-step
+install learned from pip's require-hashes mode rejecting the
+just-built wheel in the same command).
+
+**PR flow:** branch `fix/9-lockfiles` → PR #10. CI green on
+3.11/3.12/3.13 installing from the hashed CI lock, plus
+installed-smoke — run 49530614308. Merged under the maintainer's
+recorded merge-on-green decision.

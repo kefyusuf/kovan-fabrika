@@ -18,8 +18,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Dependencies
-        run: pip install pyyaml "ruff==0.17.5" "mypy==2.4.1"
+      - name: Dependencies (hashed lock)
+        run: pip install -r fabrika/requirements-ci.lock
       - name: Bootstrap example repo (tests expect a git repo)
         run: |
           git -C fabrika/loop/ornek-repo init -q
