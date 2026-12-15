@@ -989,3 +989,7 @@ the cwd `simulasyon-runs/`; retro must read a demo skill from
 `$KOVAN_HOME/skills` and write reports under cwd by default. Full
 suite Ran 210 tests OK; ruff/mypy clean. `queue_build` keeps its
 source-layout defaults for now (same pattern, next pilot item).
+
+**PR flow:** branch `fix/pilot-3-diagnostic-resources` → PR #17. CI
+green including installed-smoke — run 49540081579. Merged under the
+maintainer's recorded merge-on-green decision.
