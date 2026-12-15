@@ -33,8 +33,10 @@ import console
 
 console.prepare()
 
+from resources import find_resource  # noqa: E402
+
 BURASI = Path(__file__).resolve().parent
-SKILLS = BURASI / "skills"
+SKILLS = find_resource("skills")
 STALE_GUN = 90
 
 ZAYIF_DESEN = re.compile(
@@ -139,6 +141,8 @@ def aktiflesme_kontrolu(beceri: dict, en_az_kanit: int = 2) -> tuple[bool, str]:
     if not test_yolu or "yok" in test_yolu:
         return False, "test dosyası yok (beceri testli değil)"
     tam = BURASI / test_yolu
+    if not tam.exists():
+        tam = find_resource(test_yolu)
     if not tam.exists():
         return False, f"test dosyası bulunamadı: {test_yolu}"
     sonuc = subprocess.run(

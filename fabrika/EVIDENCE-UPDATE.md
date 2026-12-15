@@ -702,3 +702,36 @@ compileall exit 0.
 **PR flow:** branch `fix/2-ruff-mypy-baseline` → PR #6. CI succeeded
 on 3.11 / 3.12 / 3.13 with the new lint/type steps — run 49524650229.
 Merged under the maintainer's recorded merge-on-green decision.
+
+---
+
+## 25. Installed CLI resource resolution (issue #2 slice 3 · December 15, 2026)
+
+**Finding:** the wheel builds but contains zero data files (23 entries,
+all .py). Installed entry points assumed the source checkout layout —
+defaults pointed into the module directory (`BURASI/user.yaml`,
+`Spec.load(BURASI)`, outputs under `BURASI/runs`) — so a clean
+installation could not run `kovan plan`/`run` at all.
+
+**Decision (maintainer, 2026-12-15):** keep the flat module layout and
+script mode; resolve resources at runtime instead of migrating to a
+package. New `resources.find_resource` searches `$KOVAN_HOME`, then
+the module directory, then the working directory. Entry points
+kovan/shift/skill/drill use it for config/backlog/spec/allowlist/
+source/skills defaults; outputs anchor at the explicit `--out` or
+the working directory, never the module directory. Diagnostic tools
+without entry points (retro, mutation, simulation, eval_run) still
+assume the source layout — recorded as a limitation.
+
+**TDD evidence:** `test_resources` (precedence $KOVAN_HOME > module >
+cwd, missing-resource fallback) was red before `resources.py` existed;
+an inventory test pins the new `installed-smoke` CI job. Local
+evidence: discovery Ran 192 tests OK; ruff and mypy clean (21 files);
+`smoke_installed.py` PASS on Windows — wheel built, installed into a
+fresh venv outside the checkout, installed `kovan plan` and `run`
+executed from a prepared workdir with `$KOVAN_HOME` resources.
+
+**PR flow:** branch `fix/2-installed-resources` → PR #7. CI green
+including the new `installed-smoke` job — run 49525827131 (tests on
+3.11/3.12/3.13 plus smoke). Merged under the maintainer's recorded
+merge-on-green decision.
