@@ -1242,3 +1242,20 @@ Full suite Ran 236 tests OK; ruff/mypy clean (46 files).
 including installed-smoke and the coverage gate at 90 on
 3.11/3.12/3.13 — run 49581030854. Merged under branch protection
 (ADR-F15) with the maintainer's merge-on-green decision.
+
+---
+
+## 43. eval_run error-path tests; coverage ratchet to 91 · December 15, 2026
+
+**Added tests:** invalid-repo and empty-set zero scores, runner
+timeout (patched 1 s budget against a sleeping sentinel runner —
+score 0 and repo clean), missing runner output, malformed final
+`KOSONUC=` line, and CLI exit codes (0 on full score, 1 on broken
+diff, repo clean afterwards). Sentinel runners are injected via
+`$KOVAN_HOME/eval_set/runner.py`, the same seam as the prompt
+context work.
+
+**Measured effect:** `eval_run.py` 69% → 98% (only the `__main__`
+guard line remains); product total holds at 92% with misses down
+209 → 190; `fail_under` ratcheted 90 → 91. Full suite Ran 242 tests
+OK under coverage; ruff/mypy clean (46 files).
