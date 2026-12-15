@@ -150,7 +150,7 @@ class ServerTest(unittest.TestCase):
             "+    return 1\n"
         )
         fixed = recount_hunks(wrong)
-        self.assertIn("@@ -35,3 +36,4 @@", fixed)
+        self.assertIn("@@ -35,3 +35,4 @@", fixed)
         self.assertIn("-def istatistik(degerler):", fixed)
         self.assertIn("+    return 1", fixed)
 
@@ -193,6 +193,69 @@ class ServerTest(unittest.TestCase):
         )
         fixed = recount_hunks(diff)
         self.assertIn("@@ -1,4 +1,4 @@", fixed)
+
+    def test_recount_relocates_wrong_starts_via_repo(self):
+        from adapter_http import recount_hunks
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "x.py").write_text("l1\nl2\nl3\nl4\nl5\n", encoding="utf-8")
+            diff = (
+                "--- a/x.py\n+++ b/x.py\n@@ -10,2 +10,2 @@\n"
+                " l3\n"
+                "-l4\n"
+                "+NEW\n"
+            )
+            fixed = recount_hunks(diff, repo=repo)
+            self.assertIn("@@ -3,2 +3,2 @@", fixed)
+
+    def test_recount_relocation_uses_cumulative_delta(self):
+        from adapter_http import recount_hunks
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "x.py").write_text("l1\nl2\nl3\nl4\nl5\nl6\n", encoding="utf-8")
+            diff = (
+                "--- a/x.py\n+++ b/x.py\n"
+                "@@ -99,1 +99,3 @@\n"
+                " l2\n"
+                "+a\n"
+                "+b\n"
+                "@@ -99,1 +99,1 @@\n"
+                " l5\n"
+            )
+            fixed = recount_hunks(diff, repo=repo)
+            self.assertIn("@@ -2,1 +2,3 @@", fixed)
+            # second hunk: old start relocated to line 5, new start = 5 + delta(2)
+            self.assertIn("@@ -5,1 +7,1 @@", fixed)
+
+    def test_recount_keeps_starts_when_sequence_not_found(self):
+        from adapter_http import recount_hunks
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "x.py").write_text("l1\nl2\n", encoding="utf-8")
+            diff = (
+                "--- a/x.py\n+++ b/x.py\n@@ -10,2 +10,2 @@\n"
+                " olmayan\n"
+                "-satir\n"
+                "+yeni\n"
+            )
+            fixed = recount_hunks(diff, repo=repo)
+            self.assertIn("@@ -10,2 +10,2 @@", fixed)
+
+    def test_recount_rebuilds_missing_new_side(self):
+        from adapter_http import recount_hunks
+
+        diff = (
+            "--- a/x.py\n+++ b/x.py\n@@ -10,3 @@ def f():\n"
+            " a\n"
+            "-b\n"
+            "+c\n"
+            "+d\n"
+        )
+        fixed = recount_hunks(diff)
+        self.assertIn("@@ -10,2 +10,3 @@ def f():", fixed)
 
     def test_missing_server_fails_closed(self):
         adapter = HttpAdapter("http://127.0.0.1:1", "anahtar", "m", timeout=2)
