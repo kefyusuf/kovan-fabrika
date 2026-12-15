@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -65,6 +67,37 @@ class QueueBuildTest(unittest.TestCase):
         data = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
         self.assertTrue(all("gerekce" in item for item in data["isler"]))
         self.assertTrue((self.tmp / "out" / "oneri-raporu.md").exists())
+
+    def test_beceriler_kovan_home_altindan_okunur(self):
+        # skills resolve via resources: two proposed skills under
+        # $KOVAN_HOME must be counted (aday=2); the module-dir skills
+        # tree would report its single active skill instead.
+        home = self.tmp / "home"
+        for name in ("demo-bir", "demo-iki"):
+            skill_dir = home / "skills" / name
+            skill_dir.mkdir(parents=True)
+            (skill_dir / "SKILL.md").write_text(
+                "---\nstatus: proposed\n---\n# Demo\n", encoding="utf-8"
+            )
+        with mock.patch.dict(os.environ, {"KOVAN_HOME": str(home)}):
+            proposals = queue_build.propose_items(self.runs, self.shift_runs)
+        aday = [p for p in proposals if "Beceri adaylarını" in p["baslik"]]
+        self.assertTrue(aday, proposals)
+        self.assertEqual(aday[0]["kanit"]["aday"], 2)
+
+    def test_varsayilanlar_calisma_dizinine_yazilir(self):
+        # --runs/--shift-runs/--out defaults anchor at the cwd.
+        work = self.tmp / "work"
+        (work / "runs").mkdir(parents=True)
+        (work / "vardiya-runs").mkdir()
+        old_cwd = Path.cwd()
+        os.chdir(work)
+        try:
+            kod = queue_build.main([])
+        finally:
+            os.chdir(old_cwd)
+        self.assertEqual(kod, 0)
+        self.assertTrue((work / "backlog-proposals.yaml").exists())
 
     def test_empty_data_no_proposals(self):
         empty = self.tmp / "bosluk"
