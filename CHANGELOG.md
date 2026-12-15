@@ -6,6 +6,12 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 ## [Unreleased]
 
 ### Added
+- **Live-path CLI tests:** `kovan run --adapter http` is now covered
+  end to end with stub model/reviewer endpoints (real test command,
+  provenance, 90-case eval, escalated review gate, diff artifact,
+  clean target repo afterwards) plus the keyless fail-closed path.
+  Product coverage measured 89% afterwards (kovan.py 77% → 93%);
+  the coverage floor ratchets 85 → 87.
 - **Proposed diffs persisted per run:** the loop writes every
   candidate diff to `diffs/<task>-a<attempt>.diff` in the run
   directory (recorded as `diffs` in ozet.json), so live rejections
