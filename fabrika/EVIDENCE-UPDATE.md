@@ -1342,6 +1342,32 @@ including installed-smoke and the coverage gate — run 49665753168.
 Merged under branch protection (ADR-F15) with the maintainer's
 merge-on-green decision.
 
+---
+
+## 47. Hunk relocation and week-1 run 3 · December 16, 2026
+
+**Adapter repair:** `recount_hunks` now optionally takes the repo
+and relocates each hunk: the old-side line sequence is searched in
+the target file (nearest occurrence to the stated start wins) and
+new starts follow from the cumulative per-file delta; a missing
+`+side` in the header is rebuilt. Blank context lines are emitted
+as proper space-prefixed lines. `apply_patch` tries plain apply
+(context search) before the `--unidiff-zero` fallback. Isolated
+verification: the persisted run-2 diff still does not apply even
+recounted — its context fabricates a comment line that does not
+follow the referenced code — while unit tests pin relocation,
+cumulative deltas, missing-side rebuild and not-found preservation.
+
+**Live week-1 run 3** (fresh clone, `--model-timeout 300`): no
+timeouts; LIVEW1-1 accepted on attempt 2 (policy/tests/provenance/
+review/eval OK), LIVEW1-2 (kelvin_celsius) rejected on both
+attempts, LIVEW1-3 never proposed (`bagimlilik_bekliyor`); clone
+clean. Protocol finding: tasks are measured independently from
+HEAD (accepted diffs reset), so chained tasks must accumulate
+accepted diffs onto the clone between runs — recorded in
+`PILOT.md`. SYSTEM test breakdown corrected to measured per-file
+counts. Full suite Ran 257 tests OK (see PR); ruff/mypy clean.
+
 **PR flow:** branch `pilot/live-week1` → PR #30. CI green
 including installed-smoke and the coverage gate — run 49661717855.
 Merged under branch protection (ADR-F15) with the maintainer's
