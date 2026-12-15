@@ -763,3 +763,7 @@ blocking changes keep the dated-rationale rule.
 and the SYSTEM §5 table) was red on the old documents, green after
 reconciliation. Local evidence: discovery Ran 193 tests OK; ruff and
 mypy clean.
+
+**PR flow:** branch `fix/2-gate-order-docs` → PR #8. CI green
+including installed-smoke — run 49526855663. Merged under the
+maintainer's recorded merge-on-green decision.
