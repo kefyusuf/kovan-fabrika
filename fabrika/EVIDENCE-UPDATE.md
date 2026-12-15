@@ -1278,6 +1278,33 @@ download — wheel sha256 `4547a04e…`, sdist `479f7378…`, sbom
 0.3.1 + pyyaml 6.0.5; `gh attestation verify` exits 0 (SLSA Build
 L2). Published: https://github.com/kefyusuf/kovan-fabrika/releases/tag/v0.3.1
 
+---
+
+## 45. Live pilot week 1, run 1: timeouts and hunk arithmetic · December 16, 2026
+
+**Setup:** local Ollama (`qwen3:8b` producer, `qwen2.5:7b-instruct`
+reviewer, dummy key), fresh clone of `ornek-repo` as target,
+three chained additive tasks (`pilot-live-backlog.yaml`), real test
+command + 90-case eval. Protocol in `PILOT.md` §Week 1 live.
+
+**Run `livew1-1` result: 0 accepted.** Attempt 1 timed out twice at
+the adapter's 60 s budget (egress log shows two timeouts, then the
+revision attempt answered in ~43 s). Attempt 2's diff is
+functionally right — it appends `celsius_kelvin` with a test
+function — but its hunk headers miscount lines (`@@ -35 +36 @@`
+with a multi-line body), so `git apply` rejects it and the tests
+gate fails closed. With LIVEW1-1 rejected, the loop correctly
+stopped at `bagimlilik_bekliyor`: LIVEW1-2/3 were never proposed.
+Target clone verified clean afterwards; diffs from attempt 2 are
+preserved in `runs/livew1-1/diffs/` (attempt 1 produced none).
+
+**Follow-up slice (already scoped):** make the model timeout
+configurable (CLI flag, raised default for local endpoints) and
+recount hunk headers adapter-side from the diff body — both are
+deterministic adapter engineering, then rerun week 1. Live GPK so
+far (post-fix smokes): 2 accepted of 3 single-task runs (§38–39);
+week-1 multi-task acceptance: 0 of 1 chain completed.
+
 **PR flow:** branch `docs/release-evidence-v031` → PR #29. CI green
 including installed-smoke — run 49603209074. Merged under branch
 protection (ADR-F15) with the maintainer's merge-on-green decision.
