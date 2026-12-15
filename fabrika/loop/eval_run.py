@@ -24,7 +24,7 @@ import console
 
 console.prepare()
 
-from verify import reset_repo, repo_is_valid, apply_patch  # noqa: E402
+from verify import apply_patch, repo_is_valid, reset_repo  # noqa: E402
 
 COMMAND_TIMEOUT = 180
 RESULT_PREFIX = "KOSONUC="

@@ -56,3 +56,37 @@ py-modules = [
     "queue_build",
     "console",
 ]
+
+# Lint baseline (issue #2 slice 2). CI runs `ruff check .` from
+# fabrika/loop and blocks on findings. Rules RUF001-RUF003 (ambiguous
+# Unicode) are ignored: Turkish runtime strings are a product
+# contract, not sloppy literals. E501 is ignored because no formatter
+# is adopted yet; line length stays a review concern.
+[tool.ruff]
+extend-exclude = [
+    "loop/ornek-repo",
+    "loop/eval_set",
+    "loop/runs",
+    "loop/vardiya-runs",
+    "loop/simulasyon-runs",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "SIM", "RUF"]
+ignore = ["E501", "RUF001", "RUF002", "RUF003"]
+
+# Type baseline (issue #2 slice 2). CI runs
+# `mypy --config-file ../pyproject.toml .` from fabrika/loop; the
+# gate covers the loop modules. Tests and fixture/sample trees are
+# excluded for now (typing the suite is follow-up work).
+[tool.mypy]
+python_version = "3.11"
+exclude = [
+    "^(loop/)?(ornek-repo|eval_set|tests|runs|vardiya-runs|simulasyon-runs|reports|state)/",
+]
+
+# PyYAML ships no inline types and types-PyYAML is not a dependency;
+# its API surface used here (safe_load etc.) stays dynamically typed.
+[[tool.mypy.overrides]]
+module = "yaml"
+ignore_missing_imports = true

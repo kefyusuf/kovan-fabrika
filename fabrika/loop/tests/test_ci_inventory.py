@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 import sys
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -22,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[3]
 LOOP = Path(__file__).resolve().parent.parent
 WORKFLOW = ROOT / ".github" / "workflows" / "tests.yml"
 SYSTEM = ROOT / "fabrika" / "SYSTEM.md"
+PYPROJECT = ROOT / "fabrika" / "pyproject.toml"
 
 
 def _discovered_ids() -> list[str]:
@@ -52,6 +54,25 @@ class WorkflowContractTest(unittest.TestCase):
             for v in data["jobs"]["tests"]["strategy"]["matrix"]["python-version"]
         ]
         self.assertEqual(versions, ["3.11", "3.12", "3.13"])
+
+    def test_workflow_blocks_on_ruff_and_mypy(self):
+        text = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("ruff check", text)
+        self.assertIn("mypy", text)
+        self.assertIn("ruff==", text)  # pinned tool versions
+        self.assertIn("mypy==", text)
+        self.assertNotIn("continue-on-error", text)
+        self.assertNotIn("|| true", text)
+
+    def test_pyproject_declares_ruff_and_mypy_config(self):
+        with PYPROJECT.open("rb") as fh:
+            tool = tomllib.load(fh)["tool"]
+        self.assertIn("ruff", tool)
+        self.assertIn("lint", tool["ruff"])
+        self.assertTrue(tool["ruff"]["lint"]["select"])
+        self.assertIn("mypy", tool)
+        self.assertEqual(str(tool["mypy"]["python_version"]), "3.11")
+        self.assertTrue(tool["mypy"]["exclude"])
 
     def test_workflow_does_not_enumerate_test_files(self):
         found = re.findall(

@@ -19,7 +19,8 @@ import argparse
 import json
 import sys
 from collections import Counter
-from datetime import datetime, timezone
+from collections.abc import Collection
+from datetime import UTC, datetime
 from pathlib import Path
 
 import yaml
@@ -31,7 +32,8 @@ import console
 console.prepare()
 
 from runner import Ledger  # noqa: E402
-from seedtest import run as seedtest_run, default_faults, default_gates  # noqa: E402
+from seedtest import default_faults, default_gates  # noqa: E402
+from seedtest import run as seedtest_run  # noqa: E402
 
 BURASI = Path(__file__).resolve().parent
 ROOT = BURASI.parent.parent  # calisma alani koku (izolasyon siniri)
@@ -76,7 +78,7 @@ def _source_history(vardiya_runs: Path) -> set[str]:
     }
 
 
-def scan_sources(kaynaklar: list[dict], harcanan: frozenset[str] = frozenset()) -> tuple[list[dict], list[dict]]:
+def scan_sources(kaynaklar: list[dict], harcanan: Collection[str] = frozenset()) -> tuple[list[dict], list[dict]]:
     """Dosya kaynaklarindan URL tasiyan satirlari toplar; URL kaynaklarini
     kuru modda atlar (model gerekli).
 
@@ -95,10 +97,7 @@ def scan_sources(kaynaklar: list[dict], harcanan: frozenset[str] = frozenset()) 
         if kaynak.get("tur") != "dosya":
             continue
         yol = Path(str(kaynak.get("yol", "")))
-        if not yol.is_absolute():
-            yol = (ROOT / yol).resolve()
-        else:
-            yol = yol.resolve()
+        yol = (ROOT / yol).resolve() if not yol.is_absolute() else yol.resolve()
         dosya_yollari.append(str(yol))
         cozumlu[str(kaynak.get("yol", ""))] = yol
     tumu_tukendi = bool(dosya_yollari) and all(p in harcanan for p in dosya_yollari)
@@ -125,11 +124,12 @@ def scan_sources(kaynaklar: list[dict], harcanan: frozenset[str] = frozenset()) 
         satirlar = [s.strip() for s in metin.splitlines() if desen.search(s)]
         tekrar = str(yol) in harcanan
         for satir in satirlar[:5]:
+            eslesme = desen.search(satir)
             okunan.append(
                 {
                     "konu": kaynak.get("konu", yol.name),
                     "kaynak_dosya": str(yol.relative_to(ROOT)),
-                    "url": desen.search(satir).group(0)[:120],
+                    "url": eslesme.group(0)[:120] if eslesme else "",
                     "baglam": satir[:180],
                     "tekrar_tarama": tekrar,
                 }
@@ -201,7 +201,7 @@ def red_team() -> dict:
 
 
 def ledger_stats(runs_dir: Path) -> dict:
-    karar = Counter()
+    karar: Counter[str] = Counter()
     kapı_hatalari: Counter = Counter()
     for ledger in sorted(runs_dir.glob("*/ledger.jsonl")):
         for kayit in read_jsonl(ledger):
@@ -266,7 +266,7 @@ def run_shift(args) -> int:
                 json.dumps(
                     {
                         "kaynak": str((ROOT / n["kaynak_dosya"]).resolve()),
-                        "ts": datetime.now(timezone.utc).isoformat(),
+                        "ts": datetime.now(UTC).isoformat(),
                         "tekrar_tarama": bool(n.get("tekrar_tarama")),
                     },
                     ensure_ascii=False,
@@ -385,7 +385,7 @@ def run_shift(args) -> int:
     (cikti / "sabah-raporu.md").write_text("\n".join(rapor) + "\n", encoding="utf-8")
     ledger.append({"type": "rapor_yazildi"})
 
-    ok, kayit, neden = ledger.verify()
+    ok, kayit, _neden = ledger.verify()
     print(f"Vardiya  : {cikti}")
     print(f"Kaynak   : {len(okunan)} okundu / {len(atlanan)} atlandı")
     print(f"Beceri   : {len(adaylar)} aday")

@@ -12,8 +12,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import shift  # noqa: E402
-from runner import Ledger  # noqa: E402
+import shift
+from runner import Ledger
 
 KAYNAK = Path(__file__).resolve().parent.parent / "source-queue.yaml"
 
@@ -66,7 +66,7 @@ class ShiftTest(unittest.TestCase):
         self.assertGreaterEqual(kayit, 6)
 
     def test_recurring_lesson_emits_skill_candidate(self):
-        run = self._kos("v3")
+        self._kos("v3")
         adaylar = list((Path(self.tmp) / "beceri-adaylari").glob("*.md"))
         self.assertEqual(len(adaylar), 1)
         icerik = adaylar[0].read_text(encoding="utf-8")

@@ -12,8 +12,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import kovan  # noqa: E402
-from runner import Ledger  # noqa: E402
+import kovan
+from runner import Ledger
 
 BACKLOG = Path(__file__).resolve().parent.parent / "sample-backlog.yaml"
 

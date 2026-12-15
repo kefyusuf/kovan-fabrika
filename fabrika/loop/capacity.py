@@ -28,7 +28,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 
 LOC_PER_HOUR = 500.0
 CONTEXT_HOURS_PER_PR = 0.25

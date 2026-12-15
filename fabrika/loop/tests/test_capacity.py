@@ -9,13 +9,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from capacity import (  # noqa: E402
+from capacity import (
     WorkItem,
-    conflicting_pairs,
-    review_hours,
     accept,
-    review_capacity_hours,
+    conflicting_pairs,
     mm1_delay,
+    review_capacity_hours,
+    review_hours,
     wip_limit,
 )
 

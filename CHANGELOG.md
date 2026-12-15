@@ -6,6 +6,16 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 ## [Unreleased]
 
 ### Changed
+- **Lint/type gates wired into CI (issue #2 slice 2):** `ruff check`
+  and `mypy` now run as blocking steps (pinned tool versions) before
+  the test suite, with the baseline declared in `fabrika/pyproject.toml`
+  (`[tool.ruff]` select E/F/I/UP/SIM/RUF ignoring E501 and the
+  ambiguous-Unicode rules that would flag Turkish runtime strings;
+  `[tool.mypy]` python_version 3.11 over the loop modules, tests and
+  fixture trees excluded for now). Clearing the baseline fixed real
+  issues: a possibly-None regex match in the night scan, an int/str
+  mix in compliance token signatures, and unused imports/variables.
+  `ChangeClass` is now a `StrEnum`.
 - **CI test inventory (issue #2 slice 1):** the workflow no longer
   enumerates test files by hand; it runs `python -m unittest discover`
   on a Python 3.11–3.13 matrix matching the declared support range.

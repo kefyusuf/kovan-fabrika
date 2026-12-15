@@ -80,7 +80,7 @@ class AcceptanceTests(LoopTestCase):
         _, report = self.run_loop(tasks, {"T1": [cand("T1", cost_usd=99.0)]})
 
         self.assertEqual(report.accepted, ["T1"])
-        cost = [g for g in report.decisions[0].gates if g.gate == "cost"][0]
+        cost = next(g for g in report.decisions[0].gates if g.gate == "cost")
         self.assertFalse(cost.ok)
         self.assertFalse(cost.blocking)
 
@@ -101,7 +101,7 @@ class GateTests(LoopTestCase):
         tasks = [Task("T1", "olculmedi")]
         _, report = self.run_loop(tasks, {"T1": [cand("T1", eval=None)]})
 
-        eval_gate = [g for g in report.decisions[-1].gates if g.gate == "eval"][0]
+        eval_gate = next(g for g in report.decisions[-1].gates if g.gate == "eval")
         self.assertFalse(eval_gate.ok)
         self.assertEqual(eval_gate.detail, "sinyal yok")
 
@@ -363,9 +363,8 @@ class ResumeTests(LoopTestCase):
 
 class SpecTests(unittest.TestCase):
     def test_spec_without_goal_file_is_rejected(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            with self.assertRaises(SpecError):
-                Spec.load(tmp)
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaises(SpecError):
+            Spec.load(tmp)
 
     def test_repository_specs_load(self):
         spec_dir = Path(__file__).resolve().parent.parent

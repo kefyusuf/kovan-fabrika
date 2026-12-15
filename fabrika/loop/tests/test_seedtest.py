@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from seedtest import Fault, Gate, run, default_faults, default_gates  # noqa: E402
+from seedtest import Fault, Gate, default_faults, default_gates, run
 
 
 class CoverageTest(unittest.TestCase):
@@ -64,7 +64,7 @@ class RedundancyTest(unittest.TestCase):
     def test_redundant_coverage_does_not_raise_rate(self):
         faults = [Fault("X", "sir_okuma", "test")]
         single = [Gate("policy", frozenset({"sir_okuma"}))]
-        double = single + [Gate("policy2", frozenset({"sir_okuma"}))]
+        double = [*single, Gate("policy2", frozenset({"sir_okuma"}))]
 
         self.assertEqual(run(faults, single).catch_rate, 1.0)
         self.assertEqual(run(faults, double).catch_rate, 1.0)

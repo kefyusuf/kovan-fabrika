@@ -171,7 +171,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     proposals = propose_items(Path(args.runs), Path(args.shift_runs))
-    yaml_path, report_path = write_items(proposals, Path(args.out))
+    yaml_path, _report_path = write_items(proposals, Path(args.out))
     if args.json:
         print(json.dumps({"oneriler": proposals, "yaml": str(yaml_path)}, ensure_ascii=False, indent=2))
     else:

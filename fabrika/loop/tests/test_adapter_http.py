@@ -12,8 +12,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from adapter_http import AdapterError, HttpAdapter  # noqa: E402
-from runner import ChangeClass, Task  # noqa: E402
+from adapter_http import AdapterError, HttpAdapter
+from runner import ChangeClass, Task
 
 
 def _task():

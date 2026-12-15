@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from sbom import build_spdx, scan_repo  # noqa: E402
+from sbom import build_spdx
 
 REPO = Path(__file__).resolve().parent.parent / "ornek-repo"
 
