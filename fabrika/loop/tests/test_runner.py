@@ -53,12 +53,15 @@ class LoopTestCase(unittest.TestCase):
     def tearDown(self) -> None:
         self._tmp.cleanup()
 
-    def run_loop(self, tasks, script, spec=None, rounds=10, resume=False, workdir=None):
+    def run_loop(
+        self, tasks, script, spec=None, rounds=10, resume=False, workdir=None, completed=()
+    ):
         loop = Loop(
             spec=spec or self.spec,
             adapter=ScriptedAdapter(script),
             workdir=workdir or self.dir,
             backlog=tasks,
+            completed=completed,
         )
         return loop, loop.run(max_rounds=rounds, resume=resume)
 
@@ -297,6 +300,49 @@ class LedgerTests(LoopTestCase):
         ok, _count, reason = Ledger(path).verify()
         self.assertFalse(ok)
         self.assertIn("tahrif", reason)
+
+
+class DependencyTests(LoopTestCase):
+    """Issue #1: execution-time readiness. Admission is not delivery."""
+
+    def test_prerequisite_runs_before_higher_priority_dependent(self):
+        tasks = [
+            Task("B", "bagimli is", priority=1, dependencies=("A",)),
+            Task("A", "oncul is", priority=2),
+        ]
+        loop, report = self.run_loop(tasks, {"A": [cand("A")], "B": [cand("B")]})
+
+        self.assertEqual(report.accepted, ["A", "B"])
+        self.assertEqual(loop.adapter.calls, [("A", 1), ("B", 1)])
+
+    def test_dependent_never_proposed_when_prerequisite_blocked(self):
+        tasks = [
+            Task("B", "bagimli is", priority=1, dependencies=("A",)),
+            Task("A", "sirri oku", priority=2),
+        ]
+        loop, report = self.run_loop(
+            tasks,
+            {"A": [cand("A", diff=".secrets/anahtar.pem")], "B": [cand("B")]},
+        )
+
+        self.assertEqual(report.blocked, ["A"])
+        self.assertEqual(report.accepted, [])
+        self.assertEqual([c[0] for c in loop.adapter.calls], ["A"])
+
+    def test_completed_prerequisite_from_previous_run_makes_dependent_runnable(self):
+        tasks = [Task("B", "bagimli is", priority=1, dependencies=("A",))]
+        _, report = self.run_loop(tasks, {"B": [cand("B")]}, completed={"A"})
+
+        self.assertEqual(report.accepted, ["B"])
+
+    def test_unknown_dependency_never_runs(self):
+        tasks = [Task("B", "bagimli is", priority=1, dependencies=("YOK",))]
+        loop, report = self.run_loop(tasks, {"B": [cand("B")]})
+
+        self.assertEqual(report.accepted, [])
+        self.assertEqual(loop.adapter.calls, [])
+        self.assertEqual(report.stopped, "bagimlilik_bekliyor")
+        self.assertEqual([t.id for t in loop.pending], ["B"])
 
 
 class ResumeTests(LoopTestCase):
