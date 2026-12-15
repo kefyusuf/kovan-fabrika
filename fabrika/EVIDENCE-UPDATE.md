@@ -1098,3 +1098,41 @@ fixture/demo paths.
 **PR flow:** branch `fix/queue-build-resources` → PR #21. CI green
 including installed-smoke — run 49547642179. Merged under branch
 protection (ADR-F15) with the maintainer's merge-on-green decision.
+
+---
+
+## 38. Live smoke series (Ollama qwen3:8b) and the fixes it forced · December 15, 2026
+
+**Setup:** local Ollama OpenAI-compatible endpoint
+(`http://localhost:11434/v1`, model `qwen3:8b`, dummy `local` key in
+the gitignored `.anahtar`), target `ornek-repo`, one-task backlog
+(comment on the exact `return c * 9 / 5 + 32` line), real test
+command + frozen 90-case eval set. Five attempts:
+
+| Run | Conditions | Outcome |
+|---|---|---|
+| live-smoke-1 | blind prompt (no file content) | rejected: tests fail |
+| live-smoke-2 | + file context | rejected: tests fail |
+| live-smoke-3 | + diff-format rule, 4096 tokens | rejected: patch inapplicable |
+| live-smoke-4 | + CRLF normalize, `--unidiff-zero` | **accepted** (policy/tests/provenance/eval OK) but left `ornek-repo` dirty |
+| live-smoke-5 | + eval reset fix | rejected (model variance), repo clean |
+
+**Diagnoses (each isolated before fixing):** (1) model emitted
+`--- sicaklik.py` headers and zero-length hunks — prompt now pins
+`a/`/`b/` headers, hunk counts and exact indentation; (2) thinking
+model truncated at the 1200-token default before the JSON answer —
+default raised to 4096; (3) off-by-one hunk line numbers — context
+is now line-numbered; (4) CRLF working trees reject LF diffs byte-wise
+and zero-context hunks need `--unidiff-zero` — `apply_patch` now
+LF-normalizes diff targets (clean tree only, callers reset) and
+applies with `--unidiff-zero`; (5) `eval_run` never reset the repo
+after a successful eval, violating its own docstring — every exit
+path now resets (found because smoke-4's accepted diff stayed
+applied). Known remaining gap: generated diffs are not persisted in
+run artifacts, so post-hoc diagnosis needs a probe call.
+
+**TDD evidence:** prompt-context tests (sentinel content, line
+numbers, bounds, missing-file skip), CRLF-file + zero-context apply
+test, eval-reset regression test — each red first. Full suite Ran
+219 tests OK; ruff/mypy clean; live acceptance (smoke-4) and clean
+repo after rejection (smoke-5) both observed end to end.
