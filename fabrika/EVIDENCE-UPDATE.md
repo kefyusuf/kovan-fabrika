@@ -1162,3 +1162,8 @@ accepted — both files present in `runs/live-smoke-6/diffs/`,
 `ornek-repo` clean afterwards. Post-fix live attempts: 2 accepted
 of 3 (smoke-4, smoke-6) with model variance reported honestly.
 Full suite Ran 221 tests OK; ruff/mypy clean.
+
+**PR flow:** branch `fix/live-diff-artifacts` → PR #23. CI green
+including installed-smoke and the coverage gate — run 49557826204.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
