@@ -1259,3 +1259,8 @@ context work.
 guard line remains); product total holds at 92% with misses down
 209 → 190; `fail_under` ratcheted 90 → 91. Full suite Ran 242 tests
 OK under coverage; ruff/mypy clean (46 files).
+
+**PR flow:** branch `fix/eval-error-paths` → PR #27. CI green
+including installed-smoke and the coverage gate at 91 on
+3.11/3.12/3.13 — run 49600677587. Merged under branch protection
+(ADR-F15) with the maintainer's merge-on-green decision.
