@@ -1264,3 +1264,16 @@ OK under coverage; ruff/mypy clean (46 files).
 including installed-smoke and the coverage gate at 91 on
 3.11/3.12/3.13 — run 49600677587. Merged under branch protection
 (ADR-F15) with the maintainer's merge-on-green decision.
+
+---
+
+## 44. Release v0.3.1 · December 15, 2026
+
+Version bump PR #28 (0.3.0 → 0.3.1, CHANGELOG `[0.3.1]` collecting
+PILOT-3…6, live-path fixes and coverage ratchets), then tag
+`v0.3.1` on the merge commit. Release run 49602889018 succeeded on
+the first attempt (build → attest → release): assets verified by
+download — wheel sha256 `4547a04e…`, sdist `479f7378…`, sbom
+`c2678f31…`, all matching `SHA256SUMS`; SBOM lists kovan-fabrika
+0.3.1 + pyyaml 6.0.5; `gh attestation verify` exits 0 (SLSA Build
+L2). Published: https://github.com/kefyusuf/kovan-fabrika/releases/tag/v0.3.1
