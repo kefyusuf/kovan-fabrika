@@ -1141,3 +1141,24 @@ repo after rejection (smoke-5) both observed end to end.
 including installed-smoke and the coverage gate — run 49555606861.
 Merged under branch protection (ADR-F15) with the maintainer's
 merge-on-green decision.
+
+---
+
+## 39. Proposed diffs persisted per run · December 15, 2026
+
+**Gap:** generated diffs were not stored anywhere in run artifacts,
+so diagnosing a live rejection required a fresh probe call (§38).
+
+**Fix:** `Loop._run_task` now writes every non-empty candidate diff
+to `diffs/<task>-a<attempt>.diff` in the run directory (task ids
+sanitized), for dry and live adapters alike; `ozet.json` records
+`"diffs": "diffs"` when the directory exists. Empty diffs are not
+written.
+
+**TDD evidence:** accepted-diff persistence and empty-diff-skip
+tests were red first. Verified live (smoke-6, same local model):
+attempt 1 diff (blank-line replacement) preserved, attempt 2 diff
+accepted — both files present in `runs/live-smoke-6/diffs/`,
+`ornek-repo` clean afterwards. Post-fix live attempts: 2 accepted
+of 3 (smoke-4, smoke-6) with model variance reported honestly.
+Full suite Ran 221 tests OK; ruff/mypy clean.
