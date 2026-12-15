@@ -1278,6 +1278,10 @@ download — wheel sha256 `4547a04e…`, sdist `479f7378…`, sbom
 0.3.1 + pyyaml 6.0.5; `gh attestation verify` exits 0 (SLSA Build
 L2). Published: https://github.com/kefyusuf/kovan-fabrika/releases/tag/v0.3.1
 
+**PR flow:** branch `docs/release-evidence-v031` → PR #29. CI green
+including installed-smoke — run 49603209074. Merged under branch
+protection (ADR-F15) with the maintainer's merge-on-green decision.
+
 ---
 
 ## 45. Live pilot week 1, run 1: timeouts and hunk arithmetic · December 16, 2026
@@ -1304,6 +1308,11 @@ recount hunk headers adapter-side from the diff body — both are
 deterministic adapter engineering, then rerun week 1. Live GPK so
 far (post-fix smokes): 2 accepted of 3 single-task runs (§38–39);
 week-1 multi-task acceptance: 0 of 1 chain completed.
+
+**PR flow:** branch `pilot/live-week1` → PR #30. CI green
+including installed-smoke and the coverage gate — run 49661717855.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
 
 ---
 
@@ -1367,12 +1376,3 @@ HEAD (accepted diffs reset), so chained tasks must accumulate
 accepted diffs onto the clone between runs — recorded in
 `PILOT.md`. SYSTEM test breakdown corrected to measured per-file
 counts. Full suite Ran 257 tests OK (see PR); ruff/mypy clean.
-
-**PR flow:** branch `pilot/live-week1` → PR #30. CI green
-including installed-smoke and the coverage gate — run 49661717855.
-Merged under branch protection (ADR-F15) with the maintainer's
-merge-on-green decision.
-
-**PR flow:** branch `docs/release-evidence-v031` → PR #29. CI green
-including installed-smoke — run 49603209074. Merged under branch
-protection (ADR-F15) with the maintainer's merge-on-green decision.
