@@ -1,0 +1,83 @@
+"""CI inventory tests (issue #2 slice 1).
+
+The workflow used to enumerate test files by hand, so a new test file
+could silently never run in CI, and discovery silently missed
+``tests/skills/`` (no ``__init__.py``). These tests pin the contract:
+discovery-based CI over the declared Python matrix, and a discovery
+inventory that covers every test file and matches the SYSTEM.md total.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+import unittest
+from pathlib import Path
+
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+ROOT = Path(__file__).resolve().parents[3]
+LOOP = Path(__file__).resolve().parent.parent
+WORKFLOW = ROOT / ".github" / "workflows" / "tests.yml"
+SYSTEM = ROOT / "fabrika" / "SYSTEM.md"
+
+
+def _discovered_ids() -> list[str]:
+    suite = unittest.TestLoader().discover(
+        start_dir=str(LOOP / "tests"), top_level_dir=str(LOOP)
+    )
+    ids: list[str] = []
+
+    def walk(node: unittest.TestSuite) -> None:
+        for item in node:
+            if isinstance(item, unittest.TestSuite):
+                walk(item)
+            else:
+                ids.append(item.id())
+
+    walk(suite)
+    return ids
+
+
+class WorkflowContractTest(unittest.TestCase):
+    def test_workflow_uses_unittest_discovery(self):
+        self.assertIn("unittest discover", WORKFLOW.read_text(encoding="utf-8"))
+
+    def test_workflow_matrix_covers_declared_pythons(self):
+        data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+        versions = [
+            str(v)
+            for v in data["jobs"]["tests"]["strategy"]["matrix"]["python-version"]
+        ]
+        self.assertEqual(versions, ["3.11", "3.12", "3.13"])
+
+    def test_workflow_does_not_enumerate_test_files(self):
+        found = re.findall(
+            r"tests/(?:skills/)?test_\w+\.py", WORKFLOW.read_text(encoding="utf-8")
+        )
+        self.assertEqual(found, [])
+
+
+class DiscoveryInventoryTest(unittest.TestCase):
+    def test_discovery_covers_every_test_file_and_matches_system_total(self):
+        ids = _discovered_ids()
+        stems = {
+            part
+            for i in ids
+            for part in i.split(".")
+            if part.startswith("test_")
+        }
+        files = {p.stem for p in (LOOP / "tests").rglob("test_*.py")}
+        self.assertEqual(files - stems, set(), "test files missing from discovery")
+
+        match = re.search(
+            r"\*\*Total:\*\* (\d+) tests", SYSTEM.read_text(encoding="utf-8")
+        )
+        self.assertIsNotNone(match, "SYSTEM.md must record the test total")
+        self.assertEqual(int(match.group(1)), len(ids))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
