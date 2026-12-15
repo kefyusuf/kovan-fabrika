@@ -45,60 +45,106 @@ class AdapterError(RuntimeError):
     """Model call failed: the runner must stay closed with 'no signal'."""
 
 
-_HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$")
+_HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))?(?: \+(\d+)(?:,(\d+))?)? @@(.*)$")
 
 
-def recount_hunks(diff: str) -> str:
+def _locate_old_start(
+    repo: Path, rel: str, old_texts: list[str], stated: int
+) -> int | None:
+    """1-based line where old_texts occurs in repo/rel (nearest to stated)."""
+    if not old_texts:
+        return None
+    root = repo.resolve()
+    target = (root / rel).resolve()
+    if not target.is_relative_to(root):
+        return None
+    try:
+        file_lines = target.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return None
+    best: int | None = None
+    width = len(old_texts)
+    for start in range(len(file_lines) - width + 1):
+        if file_lines[start : start + width] == old_texts and (
+            best is None or abs(start + 1 - stated) < abs(best - stated)
+        ):
+            best = start + 1
+    return best
+
+
+def recount_hunks(diff: str, repo: Path | None = None) -> str:
     """Recompute hunk line counts from the diff body.
 
     Models routinely miscount hunk headers (live pilot, §45), which
-    makes `git apply` reject otherwise correct diffs. Starts and
-    section headings are preserved; counts are derived from the
-    body lines themselves ('\\' markers count for neither side).
+    makes `git apply` reject otherwise correct diffs. Counts are
+    derived from the body lines themselves ('\\' markers count for
+    neither side); blank context lines are emitted as proper " "
+    lines. When `repo` is given, hunk starts are also relocated:
+    the old-side line sequence is searched in the target file and
+    the nearest occurrence wins; new starts follow from the
+    cumulative per-file delta.
     """
     lines = diff.split("\n")
     out: list[str] = []
+    deltas: dict[str, int] = {}
+    current_file: str | None = None
     i = 0
     while i < len(lines):
-        match = _HUNK_RE.match(lines[i])
+        line = lines[i]
+        if line.startswith("+++ b/"):
+            current_file = line[6:].strip()
+        match = _HUNK_RE.match(line)
         if not match:
-            out.append(lines[i])
+            out.append(line)
             i += 1
             continue
         body: list[str] = []
+        old_texts: list[str] = []
         old_count = new_count = 0
         j = i + 1
         while j < len(lines):
-            line = lines[j]
-            if _HUNK_RE.match(line) or line.startswith(
+            body_line = lines[j]
+            if _HUNK_RE.match(body_line) or body_line.startswith(
                 ("diff --git ", "--- ", "+++ ")
             ):
                 break
-            if line == "" and j < len(lines) - 1:
+            if body_line == "" and j < len(lines) - 1:
                 # Empty context line (missing leading space): count it
                 # for both sides and emit it as a proper " " context
                 # line. The final split artifact (after the trailing
                 # newline) is not a body line.
                 old_count += 1
                 new_count += 1
+                old_texts.append("")
                 body.append(" ")
                 j += 1
                 continue
-            elif line.startswith("\\"):
+            elif body_line.startswith("\\"):
                 pass
-            elif line.startswith("-"):
+            elif body_line.startswith("-"):
                 old_count += 1
-            elif line.startswith("+"):
+                old_texts.append(body_line[1:].removesuffix("\r"))
+            elif body_line.startswith("+"):
                 new_count += 1
-            elif line.startswith(" "):
+            elif body_line.startswith(" "):
                 old_count += 1
                 new_count += 1
+                old_texts.append(body_line[1:].removesuffix("\r"))
             else:
                 break
-            body.append(line)
+            body.append(body_line)
             j += 1
+        old_start = int(match.group(1))
+        new_start = int(match.group(3)) if match.group(3) else old_start
+        if repo is not None and current_file and old_texts:
+            found = _locate_old_start(repo, current_file, old_texts, old_start)
+            if found is not None:
+                old_start = found
+        if current_file and old_count > 0:
+            new_start = old_start + deltas.get(current_file, 0)
+            deltas[current_file] = deltas.get(current_file, 0) + (new_count - old_count)
         out.append(
-            f"@@ -{match.group(1)},{old_count} +{match.group(3)},{new_count} @@{match.group(5)}"
+            f"@@ -{old_start},{old_count} +{new_start},{new_count} @@{match.group(5)}"
         )
         out.extend(body)
         i = j
@@ -141,7 +187,7 @@ class HttpAdapter:
         return Candidate(
             task_id=task.id,
             tokens=0,  # the real bill comes from the provider; not measured here
-            diff=recount_hunks(str(data["diff"])),
+            diff=recount_hunks(str(data["diff"]), repo=self.repo),
             signals={"not": str(data.get("not", ""))[:400]},
         )
 

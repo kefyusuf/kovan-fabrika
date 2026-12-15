@@ -81,6 +81,13 @@ gate failure reasons, wall time; diffs persist under
 EVIDENCE-UPDATE.md weekly; a run that leaves the clone dirty is a
 stop-and-fix event, not data.
 
+**Accumulation rule (learned week 1):** each task is measured
+against the clone's HEAD — accepted diffs are reset, not carried.
+For chained tasks (2 depends on 1), apply the accepted diffs from
+`runs/<run-id>/diffs/` onto the clone and commit them as the new
+pilot base between runs, or the dependent task measures against a
+tree missing its prerequisite.
+
 ## Kill / pause criteria
 
 - Dry mechanics require code changes beyond config/backlog edits →
