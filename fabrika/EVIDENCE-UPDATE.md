@@ -698,3 +698,7 @@ became a `StrEnum`; `ScriptedAdapter` now takes a `Mapping`.
 **Result (local):** discovery Ran 187 tests OK (21 files); `ruff
 check .` clean; `mypy` clean on 19 files; retro/log-health/drill/
 compileall exit 0.
+
+**PR flow:** branch `fix/2-ruff-mypy-baseline` → PR #6. CI succeeded
+on 3.11 / 3.12 / 3.13 with the new lint/type steps — run 49524650229.
+Merged under the maintainer's recorded merge-on-green decision.
