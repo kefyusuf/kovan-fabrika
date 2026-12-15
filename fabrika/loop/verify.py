@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -70,16 +71,41 @@ def apply_patch(repo: Path, diff: str) -> tuple[bool, str]:
             "çalışma ağacı kirli — commit/stash edin; yama yalnızca temiz "
             "ağaçta denenir (reset --hard koruması)"
         )
+    # LF model diffs fail on CRLF checkouts (Windows): git apply
+    # compares bytes, and neither CRLF-converted patches nor
+    # --ignore-whitespace match CRLF file lines. Normalize the
+    # diff's target files to LF in the working tree first (the tree
+    # is clean here, and callers reset it afterwards).
+    _hedefleri_lf_yap(repo, diff)
     with tempfile.NamedTemporaryFile(
-        "w", suffix=".diff", delete=False, encoding="utf-8", newline="\n"
+        "wb", suffix=".diff", delete=False
     ) as fh:
-        fh.write(diff if diff.endswith("\n") else diff + "\n")
+        payload = diff.replace("\r\n", "\n").encode("utf-8")
+        fh.write(payload if payload.endswith(b"\n") else payload + b"\n")
         patch_file = fh.name
-    code, output = _git(repo, "apply", "--check", patch_file)
+    # --unidiff-zero: model diffs typically carry no context lines,
+    # which git apply otherwise refuses to anchor.
+    code, output = _git(repo, "apply", "--check", "--unidiff-zero", patch_file)
     if code != 0:
         return False, f"uygulanamaz: {output[:300]}"
-    code, output = _git(repo, "apply", patch_file)
+    code, output = _git(repo, "apply", "--unidiff-zero", patch_file)
     return (code == 0), output[:300]
+
+
+def _hedefleri_lf_yap(repo: Path, diff: str) -> None:
+    """Rewrite existing `+++ b/<path>` targets with LF line endings."""
+    for match in re.finditer(r"(?m)^\+\+\+ b/(.+?)\s*$", diff):
+        rel = match.group(1).strip()
+        if rel == "/dev/null":
+            continue
+        target = repo / rel
+        try:
+            data = target.read_bytes()
+        except OSError:
+            continue
+        while b"\r\n" in data:
+            data = data.replace(b"\r\n", b"\n")
+        target.write_bytes(data)
 
 
 def reset_repo(repo: Path) -> None:

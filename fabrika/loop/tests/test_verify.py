@@ -82,6 +82,42 @@ class VerifyTest(unittest.TestCase):
         self.assertEqual(kod.returncode, 0)
         self.assertIn("temiz", kod.stdout)
 
+    def test_crlf_dosyaya_lf_yama_uygulanir(self):
+        """CRLF file + zero-context LF diff must apply (live-smoke diagnosis).
+
+        Model diffs are LF and usually carry no context lines; on a
+        CRLF checkout git apply rejected every one ('patch failed').
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            klon = Path(tmp) / "r"
+            subprocess.run(
+                ["git", "clone", "--quiet", str(REPO), str(klon)],
+                capture_output=True, timeout=120, check=True,
+            )
+            hedef = klon / "sicaklik.py"
+            subprocess.run(
+                ["git", "-C", str(klon), "config", "core.autocrlf", "false"],
+                capture_output=True, timeout=60, check=True,
+            )
+            lf_data = hedef.read_bytes().replace(b"\r\n", b"\n")
+            hedef.write_bytes(lf_data.replace(b"\n", b"\r\n"))
+            subprocess.run(
+                ["git", "-C", str(klon), "add", "-A"],
+                capture_output=True, timeout=60, check=True,
+            )
+            subprocess.run(
+                ["git", "-C", str(klon), "-c", "user.name=t",
+                 "-c", "user.email=t@local", "commit", "-qm", "crlf"],
+                capture_output=True, timeout=60, check=True,
+            )
+            diff = (
+                "--- a/sicaklik.py\n+++ b/sicaklik.py\n@@ -5,1 +5,1 @@\n"
+                "-    return c * 9 / 5 + 32\n+    return c * 9 / 5 + 32 # kesin\n"
+            )
+            ok, neden = apply_patch(klon, diff)
+            self.assertTrue(ok, neden)
+            self.assertIn("# kesin", hedef.read_text(encoding="utf-8"))
+
     def test_dirty_tree_apply_rejected(self):
         """Yayın güvenliği: commitlenmemiş işi olan ağaçta yama denenmez."""
         with tempfile.TemporaryDirectory() as tmp:
