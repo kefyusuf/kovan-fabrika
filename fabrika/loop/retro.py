@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter
 from datetime import UTC, datetime
@@ -30,6 +31,35 @@ console.prepare()
 from skill import skills_tara  # noqa: E402
 
 BURASI = Path(__file__).resolve().parent
+
+_KOPYA_DESENI = re.compile(r" \(2\)(\..*)?$")
+_KOPYA_ATLANANLAR = {
+    ".git",
+    "__pycache__",
+    "graft",
+    "kovan-fabrika",
+    ".scratch",
+    "arastirma",
+    "runs",
+    "vardiya-runs",
+    "simulasyon-runs",
+    "reports",
+    "state",
+}
+
+
+def kopya_dosya_taramasi(kok: Path) -> list[str]:
+    """Çalışma ağacında ' (2)' ekli kopya dosyalarını listeler (PILOT-2)."""
+    bulunan: list[str] = []
+    for path in sorted(kok.rglob("*")):
+        if not path.is_file():
+            continue
+        rel = path.relative_to(kok)
+        if any(part in _KOPYA_ATLANANLAR for part in rel.parts[:-1]):
+            continue
+        if _KOPYA_DESENI.search(path.name):
+            bulunan.append(rel.as_posix())
+    return sorted(bulunan)
 
 
 def _jsonl(path: Path) -> list[dict]:
@@ -137,6 +167,14 @@ def mekanik_checkler(istatik: dict, dersler: dict, beceriler: list[dict]) -> lis
                 "neden": "artefakt var ≠ koşu başarılı: exit kodu ve log bütünlüğü izlenmeli",
             }
         )
+    if int(istatik.get("kopya_dosya", 0) or 0) > 0:
+        checkler.append(
+            {
+                "tetik": f"{istatik['kopya_dosya']} adet (2) kopyası çalışma ağacında",
+                "komut": "git status --short",
+                "neden": "kopya eki dosyalar senkron artığıdır; commit öncesi gözden geçir (PILOT-2)",
+            }
+        )
     if not checkler:
         checkler.append(
             {
@@ -186,6 +224,7 @@ def uret(runs: Path, vardiya_runs: Path, out: Path, bugun: datetime | None = Non
         "kapı_hatalari": kapı_hatalari.most_common(3),
         "vardiya_raporu": vardiya_raporlari,
         "log_bozuk": len(log_saglik(runs)["bozuk"]),
+        "kopya_dosya": len(kopya_dosya_taramasi(BURASI.parent.parent)),
     }
 
     checkler = mekanik_checkler(istatik, dersler, beceriler)

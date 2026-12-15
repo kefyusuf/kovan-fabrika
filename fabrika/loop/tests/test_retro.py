@@ -91,6 +91,30 @@ class RetroTest(unittest.TestCase):
         self.assertGreaterEqual(len(s["checkler"]), 1)  # rutin bakım komutu
 
 
+class KopyaDosyaTest(unittest.TestCase):
+    """PILOT-2: sync-artifact '(2)' copies must surface as a mechanical check."""
+
+    def test_tarama_kopyalari_bulur_disaridakileri_atlar(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            kok = Path(tmp)
+            (kok / "a").mkdir()
+            (kok / "a" / "x (2).py").write_text("x = 1\n", encoding="utf-8")
+            (kok / "a" / "x.py").write_text("x = 2\n", encoding="utf-8")
+            (kok / "graft").mkdir()
+            (kok / "graft" / "y (2).py").write_text("y = 1\n", encoding="utf-8")
+            self.assertEqual(retro.kopya_dosya_taramasi(kok), ["a/x (2).py"])
+
+    def test_temiz_agac_bos_liste_verir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            kok = Path(tmp)
+            (kok / "x.py").write_text("x = 2\n", encoding="utf-8")
+            self.assertEqual(retro.kopya_dosya_taramasi(kok), [])
+
+    def test_mekanik_check_kopya_varsa_komut_uretir(self):
+        checkler = retro.mekanik_checkler({"kopya_dosya": 3}, {}, [])
+        self.assertTrue(any("kopya" in c["tetik"] for c in checkler), checkler)
+
+
 class LogSaglikTest(unittest.TestCase):
     """§15 dersi: artefakt var ≠ kosu basarili — log butunlugu mekanik kontrol."""
 

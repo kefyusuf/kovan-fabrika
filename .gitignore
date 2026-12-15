@@ -15,3 +15,10 @@ fabrika/loop/state/
 fabrika/loop/reports/
 fabrika/loop/ornek-repo-sbom.json
 fabrika/loop/skills/kullanim.jsonl
+
+# Yerel çalışma alanı artıkları — repoya girmez (hijyen, §32)
+graft/
+.scratch/
+arastirma/
+/kovan-fabrika/
+sync-yayin.ps1

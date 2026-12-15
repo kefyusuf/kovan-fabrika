@@ -6,6 +6,13 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 ## [Unreleased]
 
 ### Added
+- **Workspace hygiene guard (PILOT-1/2):** retro now scans the working
+  tree for `(2)` duplicate-name files and emits a mechanical check
+  when present (18 divergent copies currently inventoried and kept
+  for review; only the 7 byte-identical duplicates were deleted).
+  `.gitignore` now covers `graft/`, `.scratch/`, `arastirma/`, the
+  nested `kovan-fabrika/` mirror and `sync-yayin.ps1` — all local-only,
+  none of it deleted except the verified-identical duplicates.
 - **Dry pilot week 0 (self-hosting):** `fabrika/loop/pilot-backlog.yaml`
   holds six real remaining-work items (duplicate-file quarantine with
   a dependent retro guard, resources for diagnostic tools, mypy test
