@@ -1013,3 +1013,7 @@ no exclude pattern covers the suite while fixtures stay excluded.
 the change CI's `mypy .` checks 46 source files (21 product/tool
 modules + test suite) cleanly, discovery Ran 211 tests OK, ruff
 clean. The one annotation fix is behavior-free.
+
+**PR flow:** branch `fix/pilot-4-mypy-tests-scope` → PR #18. CI
+green including installed-smoke — run 49541504773. Merged under the
+maintainer's recorded merge-on-green decision.
