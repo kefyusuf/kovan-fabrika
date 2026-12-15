@@ -1094,3 +1094,7 @@ and default outputs must land in the cwd. Full suite Ran 215 tests
 OK; ruff/mypy clean. With this, every tool in `loop/` resolves
 resources the same way; no BURASI-anchored defaults remain outside
 fixture/demo paths.
+
+**PR flow:** branch `fix/queue-build-resources` → PR #21. CI green
+including installed-smoke — run 49547642179. Merged under branch
+protection (ADR-F15) with the maintainer's merge-on-green decision.
