@@ -6,6 +6,12 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 ## [Unreleased]
 
 ### Added
+- **Proposed diffs persisted per run:** the loop writes every
+  candidate diff to `diffs/<task>-a<attempt>.diff` in the run
+  directory (recorded as `diffs` in ozet.json), so live rejections
+  are diagnosable after the fact instead of requiring probe calls.
+  Verified live: smoke-6 accepted on attempt 2 with both attempt
+  diffs preserved and the target repo clean.
 - **Live-mode prompt context and apply robustness:** the HTTP
   adapter now quotes touched files (line-numbered, size-bounded)
   into the prompt, the system prompt pins diff header/hunk/

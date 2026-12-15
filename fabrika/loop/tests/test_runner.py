@@ -302,6 +302,23 @@ class LedgerTests(LoopTestCase):
         self.assertIn("tahrif", reason)
 
 
+class DiffArtifactTest(LoopTestCase):
+    """Every proposed diff lands in the run dir for post-hoc diagnosis."""
+
+    def test_accepted_diff_is_persisted(self):
+        diff = "--- a/x.py\n+++ b/x.py\n@@ -1,1 +1,1 @@\n-a\n+b\n"
+        tasks = [Task("T1", "is")]
+        self.run_loop(tasks, {"T1": [cand("T1", diff=diff)]})
+        saved = self.dir / "diffs" / "T1-a1.diff"
+        self.assertTrue(saved.exists())
+        self.assertEqual(saved.read_text(encoding="utf-8"), diff)
+
+    def test_empty_diff_is_not_persisted(self):
+        tasks = [Task("T1", "is")]
+        self.run_loop(tasks, {"T1": [cand("T1", diff="")]})
+        self.assertFalse((self.dir / "diffs" / "T1-a1.diff").exists())
+
+
 class DependencyTests(LoopTestCase):
     """Issue #1: execution-time readiness. Admission is not delivery."""
 
