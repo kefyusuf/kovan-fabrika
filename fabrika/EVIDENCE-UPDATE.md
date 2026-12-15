@@ -1190,3 +1190,8 @@ the live path against regression.
 86% → 89% (2,500 statements). Coverage floor ratcheted
 `fail_under` 85 → 87 in `pyproject.toml`. Full suite Ran 223 tests
 OK under coverage; ruff/mypy clean (46 files).
+
+**PR flow:** branch `fix/live-path-tests` → PR #24. CI green
+including installed-smoke and the coverage gate at the raised
+floor on 3.11/3.12/3.13 — run 49576137213. Merged under branch
+protection (ADR-F15) with the maintainer's merge-on-green decision.
