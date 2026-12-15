@@ -1219,3 +1219,21 @@ for target detection; `/dev/null` no longer resets it.
 including installed-smoke and the coverage gate at 88 on
 3.11/3.12/3.13 — run 49578562585. Merged under branch protection
 (ADR-F15) with the maintainer's merge-on-green decision.
+
+---
+
+## 42. Skill lifecycle tests; coverage ratchet to 90 · December 15, 2026
+
+**Added tests:** the failing-skill-test branch of
+`aktiflesme_kontrolu`, `aktiflestir` happy path (approval written
+back to frontmatter) and missing-skill rejection,
+`_frontmatter_alan_yaz` field insertion, and the `skill` CLI
+(list/activate success+failure/report). One test fixture initially
+passed vacuously (a generated test file without a `__main__` guard
+exits 0) — caught during development and fixed in the fixture.
+
+**Measured effect:** `skill.py` 76% → 98% (remaining misses: the
+activation-failure return inside `aktiflestir`, the unreachable
+final CLI return, and the `__main__` guard line); product total
+90% → 92% (2,507 statements); `fail_under` ratcheted 88 → 90.
+Full suite Ran 236 tests OK; ruff/mypy clean (46 files).
