@@ -131,6 +131,21 @@ class ReleaseWorkflowTest(unittest.TestCase):
         self.assertEqual(match.group(1), version)
 
 
+class MypyScopeTest(unittest.TestCase):
+    def test_mypy_scope_includes_the_test_suite(self):
+        with PYPROJECT.open("rb") as fh:
+            exclude = tomllib.load(fh)["tool"]["mypy"]["exclude"]
+        for pattern in exclude:
+            self.assertIsNone(
+                re.search(pattern, "loop/tests/test_retro.py"),
+                f"mypy exclude {pattern!r} still covers the test suite",
+            )
+        self.assertTrue(
+            any(re.search(p, "loop/ornek-repo/x.py") for p in exclude),
+            "fixture trees must stay excluded",
+        )
+
+
 class GateOrderDocTest(unittest.TestCase):
     def test_documented_gate_order_matches_configured_order(self):
         def ordered(path: Path) -> list[str]:

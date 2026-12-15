@@ -6,6 +6,11 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 ## [Unreleased]
 
 ### Added
+- **Mypy scope covers the test suite (PILOT-4):** the
+  `[tool.mypy]` exclude no longer covers `tests/` (fixture trees
+  still excluded); measured cost of the full suite was a single
+  annotation fix in `test_simulation`, so the planned two-step
+  widening completed in one. CI now type-checks 46 files.
 - **Diagnostic tools on resources resolution (PILOT-3):** retro,
   mutation, simulation and eval_run no longer assume the source
   layout — skills/eval runner/sample repo resolve via

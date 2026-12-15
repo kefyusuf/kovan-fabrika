@@ -19,7 +19,7 @@ REPO = simulation.BURASI / "ornek-repo"
 
 
 class SimulasyonTest(unittest.TestCase):
-    def _kos(self, tmp: Path, gun: int, seed: int, saat: float = 3.0) -> dict:
+    def _kos(self, tmp: Path, gun: int, seed: int, saat: float = 3.0) -> tuple[dict, Path]:
         sim = Path(tmp) / f"sim-{gun}-{seed}"
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
