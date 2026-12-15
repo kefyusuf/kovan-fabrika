@@ -49,6 +49,13 @@ matter of trust; the two must not be confused.
 **Fail-fast:** stops at the first blocking failure. `cost` does not block;
 it warns.
 
+**Decision vs measurement (ADR-F14):** fail-fast governs gate *decisions*
+in the order above. In live mode the adapter *collects* signals (real test
+run, eval, review) inside `propose`, before decisions are evaluated, so
+measurement is not short-circuited by an early gate failure; in dry mode
+signals are precomputed fixtures. The executed order is defined by the
+`order` fields in `gates.yaml`.
+
 **The "no signal" rule:** if no measurement has been produced for a gate,
 the gate **does not pass**. This closes the "unmeasured = passed" assumption
 (`test_missing_eval_signal_is_not_a_pass`).

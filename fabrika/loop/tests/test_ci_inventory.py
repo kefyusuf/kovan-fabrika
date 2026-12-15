@@ -86,6 +86,27 @@ class WorkflowContractTest(unittest.TestCase):
         self.assertEqual(found, [])
 
 
+class GateOrderDocTest(unittest.TestCase):
+    def test_documented_gate_order_matches_configured_order(self):
+        def ordered(path: Path) -> list[str]:
+            gates = yaml.safe_load(path.read_text(encoding="utf-8"))["gates"]
+            return [g["name"] for g in sorted(gates, key=lambda g: g["order"])]
+
+        expected = ordered(LOOP / "gates.yaml")
+        # Profiles may differ in blocking flags, never in decision order.
+        self.assertEqual(ordered(LOOP / "gates-live.yaml"), expected)
+
+        canonical = " → ".join(expected)
+        for doc in (ROOT / "README.md", ROOT / "CONTRIBUTING.md"):
+            self.assertIn(canonical, doc.read_text(encoding="utf-8"))
+
+        section = (
+            SYSTEM.read_text(encoding="utf-8").split("### Final gate set")[1].split("\n---\n")[0]
+        )
+        rows = re.findall(r"^\| \d+ \| `(\w+)`", section, re.M)
+        self.assertEqual(rows, expected)
+
+
 class DiscoveryInventoryTest(unittest.TestCase):
     def test_discovery_covers_every_test_file_and_matches_system_total(self):
         ids = _discovered_ids()

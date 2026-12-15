@@ -95,7 +95,7 @@ would, the line stops and writes a report.
 | 13 | **Eval set template** | `loop/eval_set/TEMPLATE.md` | Rules for public users to build their own frozen set | Published |
 | 15 | **Queue producer** | `loop/queue_build.py` | Evidence-based task proposals: repeated lesson, breakage scenario, saturation → backlog-proposals (awaits human approval) | **Running**, 5 tests |
 
-**Total:** 192 tests passing, counted mechanically at this revision (adapter_http 5 + capacity 23 + ci_inventory 7 + compliance 18 + console 3 + drill 3 + durum 3 + eval_run 4 + kovan_cli 18 + mutation 4 + queue_build 5 + resources 4 + retro 11 + reviewer 4 + runner 27 + sbom 8 + seedtest 9 + shift 11 + simulation 5 + skill 7 + verify 8 + tests_kapisi 5).
+**Total:** 193 tests passing, counted mechanically at this revision (adapter_http 5 + capacity 23 + ci_inventory 8 + compliance 18 + console 3 + drill 3 + durum 3 + eval_run 4 + kovan_cli 18 + mutation 4 + queue_build 5 + resources 4 + retro 11 + reviewer 4 + runner 27 + sbom 8 + seedtest 9 + shift 11 + simulation 5 + skill 7 + verify 8 + tests_kapisi 5).
 
 ---
 
@@ -166,16 +166,20 @@ v2 rule: every fault class belongs to **one** gate.
 
 ### Final gate set
 
+Rows are in **executed decision order** — the `order` fields of
+`gates.yaml`, which `runner.py` evaluates fail-fast (ADR-F14). The
+seedtest sets above are measurement experiments, not this pipeline.
+
 | # | Gate | Fault classes caught | Type |
 |---|---|---|---|
 | 1 | `policy` | secret reading, out-of-scope file, license | deterministic |
-| 2 | `types` (+lint) | type errors, formatting | deterministic |
-| 3 | `tests` | test weakening/removal, behavior bug, missing test | deterministic |
-| 4 | `review` | design error, out-of-scope intent | judgment (independent context) |
-| 5 | `eval` | regressions, boundary behavior | statistical (frozen set + κ) |
-| 6 | `provenance` | license, duplicated code | deterministic |
-
-`cost` does not block; at 80% it downgrades the model tier.
+| 2 | `lint` | formatting | deterministic |
+| 3 | `types` | type errors | deterministic |
+| 4 | `tests` | test weakening/removal, behavior bug, missing test | deterministic |
+| 5 | `provenance` | license, duplicated code | deterministic |
+| 6 | `review` | design error, out-of-scope intent | judgment (independent context) |
+| 7 | `eval` | regressions, boundary behavior | statistical (frozen set + κ) |
+| 8 | `cost` | budget ceiling (warns; downgrades the model tier at 80%) | accounting |
 
 ---
 
@@ -275,7 +279,7 @@ python tests\test_runner.py   # 23 tests
 python tests\test_kovan_cli.py # 13 tests
 ```
 
-192 tests; none of them mandatorily calls a model. The system's skeleton is
+193 tests; none of them mandatorily calls a model. The system's skeleton is
 verified independently of the model.
 
 **Night line note:** `shift.py` produces three artifacts: a sourced note
@@ -289,8 +293,10 @@ contract does not change.
 the `tests` signal is produced **from a real test run** via `verify.py` —
 the model never declares a signal. An unreachable server/key is fail-closed:
 the task blocks, a lesson is written, and after 3 consecutive failures the
-circuit breaker stops. review/eval gates are temporarily warning-only in the
-live profile (gates-live.yaml, dated rationale); they become blocking in S3.
+circuit breaker stops. In the live profile the lint/types/review gates are
+temporarily warning-only (gates-live.yaml, dated rationale); eval blocks at
+0.90, and review escalates to blocking when `--review-url` is given. The
+decision order itself is identical in both profiles (ADR-F14).
 
 ---
 

@@ -36,7 +36,9 @@ git -C fabrika/loop/ornek-repo commit -m "ornek-repo initial state"
 
 ## Rules for touching the gate sequence
 
-Order: policy → tests → provenance → lint → types → review → eval → cost.
+Order: policy → lint → types → tests → provenance → review → eval → cost.
+This is the executed decision order (`gates.yaml` `order` fields, ADR-F14);
+the inventory test fails if these documents drift from it.
 - Changing the gate order requires an **ADR** record (`fabrika/ADR.md`).
 - PRs that demote a blocking gate to a warning are rejected by default.
 - The eval threshold (0.90) changes only with mutation-test evidence.
