@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from kovan import backlog_oku
 
 PILOT_BACKLOG = Path(__file__).resolve().parent.parent / "pilot-backlog.yaml"
+LIVE_BACKLOG = Path(__file__).resolve().parent.parent / "pilot-live-backlog.yaml"
 
 
 class PilotBacklogTest(unittest.TestCase):
@@ -25,6 +26,13 @@ class PilotBacklogTest(unittest.TestCase):
         self.assertGreaterEqual(len(items), 5)
         ids = [i.id for i in items]
         self.assertEqual(len(ids), len(set(ids)))
+
+    def test_live_backlog_loads_with_chain(self):
+        items = backlog_oku(LIVE_BACKLOG)
+        self.assertGreaterEqual(len(items), 3)
+        ids = {i.id for i in items}
+        chained = [i for i in items if any(d in ids for d in i.bagimlilik)]
+        self.assertTrue(chained, "live backlog needs a dependency chain")
 
     def test_pilot_backlog_has_a_dependency_chain(self):
         items = backlog_oku(PILOT_BACKLOG)

@@ -60,6 +60,27 @@ Report, per SYSTEM.md §9 definitions:
 4. Maintainer records the live-pilot go decision (BYOK key, target
    repo diffs, frozen eval set for that repo).
 
+## Week 1 live (started 2026-12-16)
+
+Go decision: maintainer chose the live pilot on 2026-12-16 (exit
+criterion 4 satisfied). Local model only — no paid API:
+
+| Input | Value |
+|---|---|
+| Endpoint | `http://localhost:11434/v1` (Ollama, OpenAI-compatible) |
+| Producer model | `qwen3:8b` |
+| Reviewer model | `qwen2.5:7b-instruct` (different weights: producer ≠ approver) |
+| Key | dummy `local` in the gitignored `.anahtar` file |
+| Target | fresh clone of `loop/ornek-repo` in a temp dir (never the checkout: measurement resets the target) |
+| Backlog | `loop/pilot-live-backlog.yaml` (3 additive tasks, chain 1→2→3) |
+| Verification | clone's real test suite + frozen 90-case eval set |
+
+Measure per run: first-turn acceptance (GPK), revisions per task,
+gate failure reasons, wall time; diffs persist under
+`runs/<run-id>/diffs/`. Results are recorded in
+EVIDENCE-UPDATE.md weekly; a run that leaves the clone dirty is a
+stop-and-fix event, not data.
+
 ## Kill / pause criteria
 
 - Dry mechanics require code changes beyond config/backlog edits →

@@ -1,0 +1,39 @@
+# KOVAN live pilot backlog (week 1) — target: a fresh clone of
+# ornek-repo (see fabrika/PILOT.md "Week 1 live"). Three additive
+# feature tasks with a dependency chain; acceptance is measured by
+# the clone's real test suite + the frozen 90-case eval set.
+#
+# Run (from fabrika/loop, clone prepared separately):
+#   python kovan.py run --adapter http \
+#     --base-url http://localhost:11434/v1 --model qwen3:8b \
+#     --key-file .anahtar --repo <clone> \
+#     --eval-set eval_set/sicaklik-v1.jsonl \
+#     --review-url http://localhost:11434/v1 \
+#     --review-model qwen2.5:7b-instruct --review-key-file .anahtar \
+#     --backlog pilot-live-backlog.yaml --hours 3 \
+#     --out runs --run-id livew1-1 --egress-log egress-live-w1.jsonl \
+#     --test-command "python -m unittest discover -s tests -t ."
+
+isler:
+  - id: LIVEW1-1
+    baslik: "sicaklik.py'ye celsius_kelvin(c: float) -> float fonksiyonu ekle: return c + 273.15; tek satirlik docstring ekle"
+    sinif: C2
+    loc: 60
+    oncelik: 1
+    dokunur: ["sicaklik.py"]
+
+  - id: LIVEW1-2
+    baslik: "sicaklik.py'ye kelvin_celsius(k: float) -> float fonksiyonu ekle: return k - 273.15; tek satirlik docstring ekle"
+    sinif: C2
+    loc: 60
+    oncelik: 1
+    bagimlilik: [LIVEW1-1]
+    dokunur: ["sicaklik.py"]
+
+  - id: LIVEW1-3
+    baslik: "tests/test_sicaklik.py'ye celsius_kelvin ve kelvin_celsius icin testler ekle: 0C=273.15K, 100C=373.15K ve ters donusumler"
+    sinif: C1
+    loc: 40
+    oncelik: 2
+    bagimlilik: [LIVEW1-2]
+    dokunur: ["tests/test_sicaklik.py"]

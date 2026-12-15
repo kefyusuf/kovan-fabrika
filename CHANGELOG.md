@@ -8,6 +8,14 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 ## [0.3.1] — 2026-12-15
 
 ### Added
+- **Live pilot week 1 (local model):** `pilot-live-backlog.yaml`
+  (three chained additive tasks on a clone target) and the week-1
+  protocol in `PILOT.md` (Ollama producer `qwen3:8b`, separate
+  reviewer model). First live run: attempt 1 timed out twice at the
+  60 s adapter budget, attempt 2 produced a functionally correct
+  diff whose hunk counts were wrong, so nothing was accepted and
+  the dependent tasks correctly waited — timeout configurability
+  and hunk recount are the follow-up slice. Evidence §45.
 - **eval_run error-path tests:** invalid repo, empty set, runner
   timeout, missing/malformed runner output and CLI exit codes are
   now covered (eval_run 69% → 98%); product total stays 92% and the
