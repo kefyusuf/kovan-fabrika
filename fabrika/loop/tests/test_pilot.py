@@ -1,0 +1,37 @@
+"""Pilot backlog contract tests (dry pilot, week 0).
+
+The pilot backlog must stay a real, loadable work queue: valid
+classes, unique ids (enforced by backlog_oku), at least five items,
+and at least one explicit dependency between pilot items so the
+cross-run lifecycle is exercised by real work, not fixtures.
+"""
+
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from kovan import backlog_oku
+
+PILOT_BACKLOG = Path(__file__).resolve().parent.parent / "pilot-backlog.yaml"
+
+
+class PilotBacklogTest(unittest.TestCase):
+    def test_pilot_backlog_loads_with_real_work_items(self):
+        items = backlog_oku(PILOT_BACKLOG)
+        self.assertGreaterEqual(len(items), 5)
+        ids = [i.id for i in items]
+        self.assertEqual(len(ids), len(set(ids)))
+
+    def test_pilot_backlog_has_a_dependency_chain(self):
+        items = backlog_oku(PILOT_BACKLOG)
+        ids = {i.id for i in items}
+        chained = [i for i in items if any(d in ids for d in i.bagimlilik)]
+        self.assertTrue(chained, "pilot backlog needs a real dependency chain")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
