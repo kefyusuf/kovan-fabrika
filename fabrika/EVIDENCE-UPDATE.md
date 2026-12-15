@@ -630,3 +630,9 @@ drill + compileall all exit 0. Ruff on the touched files shows the
 same 24 pre-existing findings as before the change (baseline belongs
 to the distribution-assurance work, issue #2). Turkish runtime payload
 keys (`id`, `ts`) are unchanged; `mode` is additive.
+
+**PR flow:** branch `fix/1-capacity-dependency-lifecycle` → PR #4.
+CI on the PR head (4405638) succeeded — run 49496899131, all 20 test
+files + retro smoke + log integrity + S1 drill green on a fresh Linux
+clone. Merged under the maintainer's recorded merge-on-green decision
+(see the PR body's m.2 note).
