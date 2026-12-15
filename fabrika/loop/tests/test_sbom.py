@@ -37,8 +37,39 @@ class SbomTest(unittest.TestCase):
             (repo / "app.py").write_text("import yaml\n", encoding="utf-8")
             (repo / "requirements.txt").write_text("pyyaml==9.9.9\n", encoding="utf-8")
             doc = build_spdx(repo)
-            pkg = next(p for p in doc["packages"] if p["name"] == "yaml")
+            pkg = next(p for p in doc["packages"] if p["name"] == "pyyaml")
             self.assertEqual(pkg["versionInfo"], "9.9.9")
+
+    def test_requirements_lock_versions_win_over_environment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "mini"
+            repo.mkdir()
+            (repo / "app.py").write_text("import yaml\n", encoding="utf-8")
+            (repo / "requirements.lock").write_text(
+                "pyyaml==9.9.9 \\\n    --hash=sha256:00c1e7\n",
+                encoding="utf-8",
+            )
+            doc = build_spdx(repo)
+            pkg = next(p for p in doc["packages"] if p["name"] == "pyyaml")
+            self.assertEqual(pkg["versionInfo"], "9.9.9")
+            refs = pkg.get("externalRefs", [])
+            self.assertTrue(
+                any(r["referenceLocator"] == "pkg:pypi/pyyaml@9.9.9" for r in refs)
+            )
+
+    def test_requirements_lock_beats_requirements_txt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "mini"
+            repo.mkdir()
+            (repo / "app.py").write_text("import yaml\n", encoding="utf-8")
+            (repo / "requirements.txt").write_text("pyyaml==1.0.0\n", encoding="utf-8")
+            (repo / "requirements.lock").write_text(
+                "pyyaml==2.0.0 \\\n    --hash=sha256:00c1e7\n",
+                encoding="utf-8",
+            )
+            doc = build_spdx(repo)
+            pkg = next(p for p in doc["packages"] if p["name"] == "pyyaml")
+            self.assertEqual(pkg["versionInfo"], "2.0.0")
 
     def test_third_party_package_included(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -47,7 +78,7 @@ class SbomTest(unittest.TestCase):
             (repo / "app.py").write_text("import yaml\n", encoding="utf-8")
             doc = build_spdx(repo)
             names = [pkg["name"] for pkg in doc["packages"]]
-            self.assertIn("yaml", names)
+            self.assertIn("pyyaml", names)
             self.assertTrue(any(r["relatedSpdxElement"].endswith("yaml") for r in doc["relationships"]))
 
     def test_local_module_not_counted_as_third_party(self):
@@ -77,7 +108,7 @@ class SbomTest(unittest.TestCase):
             self.assertEqual(root["versionInfo"], "0.2.1")
             self.assertEqual(root["supplier"], "Organization: KOVAN projesi")
             self.assertEqual(root["licenseDeclared"], "Apache-2.0")
-            third_party = next(p for p in doc["packages"] if p["name"] == "yaml")
+            third_party = next(p for p in doc["packages"] if p["name"] == "pyyaml")
             self.assertEqual(third_party["supplier"], "NOASSERTION")
             self.assertTrue(
                 any(

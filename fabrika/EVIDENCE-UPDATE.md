@@ -797,3 +797,32 @@ just-built wheel in the same command).
 3.11/3.12/3.13 installing from the hashed CI lock, plus
 installed-smoke — run 49530614308. Merged under the maintainer's
 recorded merge-on-green decision.
+
+---
+
+## 28. SBOM from lockfile (issue #9 slice 2 · December 15, 2026)
+
+**Finding:** `sbom.py` took versions from the installed environment
+(its docstring called this the S4 limitation), ignored
+`requirements.lock`, named packages by import root (`yaml`), and —
+despite the README claim — `kovan run` emitted no SBOM at all.
+
+**Fix:** version sources in priority order: `requirements.lock` >
+`requirements.txt` > `pyproject.toml` `==` pins > environment.
+Packages are named by distribution with `pkg:pypi/<dist>@<version>`
+external references when a version is known. `kovan run` now writes
+`sbom.json` into every run directory (dry mode: this package's own
+tree, which resolves pyyaml 6.0.5 from the committed lock).
+**Format decision:** SPDX 2.3 only for now; CycloneDX dual output is
+deferred until a consumer (e.g. release attestation) requires it —
+recorded in the `sbom.py` docstring.
+
+**TDD evidence:** lockfile-priority tests (9.9.9 lock beats
+environment, 2.0.0 lock beats requirements.txt 1.0.0) and a CLI test
+(run emits sbom.json with the lock version) were red before; after
+the fix discovery Ran 198 tests OK, ruff/mypy clean, and
+`sbom.py --repo fabrika` prints pyyaml 6.0.5 with its purl.
+
+**PR flow:** branch `fix/9-sbom-lockfile` → PR #11. CI green
+including installed-smoke — run 49531804065. Merged under the
+maintainer's recorded merge-on-green decision.

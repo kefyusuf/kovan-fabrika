@@ -54,6 +54,7 @@ from runner import (  # noqa: E402
     Spec,
     Task,
 )
+from sbom import build_spdx  # noqa: E402
 from verify import measure_tests  # noqa: E402
 
 BURASI = Path(__file__).resolve().parent
@@ -397,6 +398,13 @@ def cmd_run(args: argparse.Namespace) -> int:
     rapor = loop.run(max_rounds=args.max_turns)
     ok, kayit, neden = loop.ledger.verify()
 
+    # Every run emits an SBOM of the target repo (dry mode: this
+    # package's own tree), with versions from its lockfile when present.
+    sbom_doc = build_spdx(Path(args.repo) if args.repo else BURASI)
+    (run_dir / "sbom.json").write_text(
+        json.dumps(sbom_doc, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
     ozet = rapor.summary()
     ozet.update(
         {
@@ -409,6 +417,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             "insan_kuyrugu": [i.id for i in c3],
             "doluluk": karar.occupancy,
             "defter": {"ok": ok, "kayit": kayit, "neden": neden},
+            "sbom": "sbom.json",
         }
     )
     (run_dir / "ozet.json").write_text(

@@ -157,6 +157,26 @@ class RunTest(unittest.TestCase):
             ozet = json.loads((Path(tmp) / "t3" / "ozet.json").read_text(encoding="utf-8"))
             self.assertEqual(ozet["accepted"], 0)
 
+    def test_run_emits_sbom_from_lockfile(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            mini = Path(tmp) / "mini"
+            mini.mkdir()
+            (mini / "app.py").write_text("import yaml\n", encoding="utf-8")
+            (mini / "requirements.lock").write_text(
+                "pyyaml==9.9.9 \\\n    --hash=sha256:00c1e7\n",
+                encoding="utf-8",
+            )
+            kod, _ = calistir(
+                "run", "--backlog", str(BACKLOG), "--out", tmp,
+                "--run-id", "sbomlu", "--repo", str(mini),
+            )
+            self.assertEqual(kod, 0)
+            doc = json.loads(
+                (Path(tmp) / "sbomlu" / "sbom.json").read_text(encoding="utf-8")
+            )
+            pkg = next(p for p in doc["packages"] if p["name"] == "pyyaml")
+            self.assertEqual(pkg["versionInfo"], "9.9.9")
+
     def test_politika_ihlali_bloklanir(self):
         with tempfile.TemporaryDirectory() as tmp:
             run = self._run(tmp, "t2")

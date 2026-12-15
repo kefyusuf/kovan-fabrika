@@ -3,10 +3,14 @@
 What is measured: the import roots of the .py files in the target repo.
 - stdlib → does not enter the SBOM (noted as part of the Python runtime);
 - in-repo local module → does not enter the SBOM;
-- third party → SPDX Package (installed version if any, else NOASSERTION).
+- third party → SPDX Package named by its distribution (purl external
+  reference when a version is known).
 
-Limitation: the version is read from the installed environment, not from a
-file. S4 will connect a lock file (requirements/pyproject lock).
+Versions come from files, in priority order: ``requirements.lock``
+(pip-compile, hashed), then ``requirements.txt`` pins, then ``==`` pins
+in ``pyproject.toml``; only then the installed environment. Format
+decision (issue #9 slice 2): SPDX 2.3 only for now — no consumer needs
+CycloneDX yet; re-evaluate when release attestation requires it.
 
 Usage:
     python sbom.py --repo ornek-repo [--output sbom.json]
@@ -95,17 +99,21 @@ def _version(module: str, lock: dict[str, str] | None = None) -> str:
         return "NOASSERTION"
 
 
+def _pins_from_requirements(path: Path) -> dict[str, str]:
+    pins: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line or line.startswith(("#", "-")):
+            continue
+        match = re.match(r"([A-Za-z0-9_.-]+)==([^\s\\;]+)", line)
+        if match:
+            pins[match.group(1).lower().replace("_", "-")] = match.group(2)
+    return pins
+
+
 def lock_versions(repo: Path) -> dict[str, str]:
-    """Reads pinned versions from requirements.txt / pyproject.toml."""
+    """Reads pinned versions: requirements.lock > requirements.txt > pyproject."""
     versions: dict[str, str] = {}
-    requirements = repo / "requirements.txt"
-    if requirements.exists():
-        for line in requirements.read_text(encoding="utf-8", errors="replace").splitlines():
-            line = line.strip()
-            if not line or line.startswith(("#", "-")) or "==" not in line:
-                continue
-            name, ver = line.split("==", 1)
-            versions[name.strip().lower().replace("_", "-")] = ver.strip()
     pyproject = repo / "pyproject.toml"
     if pyproject.exists():
         try:
@@ -119,6 +127,10 @@ def lock_versions(repo: Path) -> dict[str, str]:
                     versions[name.strip().lower().replace("_", "-")] = ver.strip()
         except Exception:
             pass
+    for filename in ("requirements.txt", "requirements.lock"):
+        candidate = repo / filename
+        if candidate.exists():
+            versions.update(_pins_from_requirements(candidate))
     return versions
 
 
@@ -155,11 +167,19 @@ def build_spdx(repo: Path) -> dict:
         "licenseDeclared": "Apache-2.0" if is_kovan else "NOASSERTION",
         "copyrightText": "NOASSERTION",
     }
-    packages = [
-        {
-            "name": name,
-            "SPDXID": f"SPDXRef-Package-{name}",
-            "versionInfo": _version(name, lock),
+    packages = []
+    seen_dists: set[str] = set()
+    for name in scan["third_party"]:
+        dists = _distribution_names(name)
+        dist_name = dists[0].lower() if dists else name
+        if dist_name in seen_dists:
+            continue
+        seen_dists.add(dist_name)
+        version = _version(name, lock)
+        package = {
+            "name": dist_name,
+            "SPDXID": f"SPDXRef-Package-{dist_name}",
+            "versionInfo": version,
             "supplier": "NOASSERTION",
             "downloadLocation": "NOASSERTION",
             "filesAnalyzed": False,
@@ -167,8 +187,15 @@ def build_spdx(repo: Path) -> dict:
             "licenseDeclared": "NOASSERTION",
             "copyrightText": "NOASSERTION",
         }
-        for name in scan["third_party"]
-    ]
+        if version != "NOASSERTION":
+            package["externalRefs"] = [
+                {
+                    "referenceCategory": "PACKAGE-MANAGER",
+                    "referenceType": "purl",
+                    "referenceLocator": f"pkg:pypi/{dist_name}@{version}",
+                }
+            ]
+        packages.append(package)
     return {
         "spdxVersion": "SPDX-2.3",
         "dataLicense": "CC0-1.0",
