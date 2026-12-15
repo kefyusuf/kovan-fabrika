@@ -1214,3 +1214,8 @@ reset its target detection on the `--- /dev/null` header of
 new-file diffs, so weak assertions in a *newly added* test file
 were never scanned. The `+++ b/<path>` header is now authoritative
 for target detection; `/dev/null` no longer resets it.
+
+**PR flow:** branch `fix/error-path-coverage` → PR #25. CI green
+including installed-smoke and the coverage gate at 88 on
+3.11/3.12/3.13 — run 49578562585. Merged under branch protection
+(ADR-F15) with the maintainer's merge-on-green decision.
