@@ -826,3 +826,35 @@ the fix discovery Ran 198 tests OK, ruff/mypy clean, and
 **PR flow:** branch `fix/9-sbom-lockfile` → PR #11. CI green
 including installed-smoke — run 49531804065. Merged under the
 maintainer's recorded merge-on-green decision.
+
+---
+
+## 29. Tag-driven release workflow (issue #9 slice 3 · December 15, 2026)
+
+**Finding:** version 0.2.1 was declared in pyproject/CHANGELOG but no
+git tag or GitHub Release ever existed, so the SemVer claim was
+unverifiable and no artifact carried provenance.
+
+**Fix:** `.github/workflows/release.yml` (tag-triggered): verify the
+tag matches the pyproject version, build wheel+sdist with locked
+tools (`build==1.6.1`, `setuptools==84.2.1` added to
+`requirements-ci.lock`, `--no-isolation`), generate the SPDX SBOM,
+write `SHA256SUMS`, attach SLSA build provenance via
+`attest-build-provenance` (Build L2), and publish a GitHub Release
+with notes. Top-level permissions are `contents: read`; write scopes
+exist only inside the attest/release jobs. No package-index
+publishing. Package version bumped 0.2.1 → 0.3.0 (new functionality
+since 0.2.1); CHANGELOG `[Unreleased]` emptied above `[0.3.0]`.
+
+**TDD evidence:** inventory tests pin the release workflow (tag
+trigger, build+SBOM+attest+GitHub Release steps, no index publish,
+read-only top-level permissions) and version↔CHANGELOG agreement —
+red first. Local evidence: the exact build steps simulated with the
+locked venv produced `kovan_fabrika-0.3.0` wheel+sdist and an SBOM
+listing pyyaml 6.0.5; discovery Ran 200 tests OK; ruff/mypy clean.
+The release workflow itself cannot run until a tag is pushed; that
+step is staged separately behind maintainer approval.
+
+**PR flow:** branch `fix/9-release-workflow` → PR #12. CI green
+including installed-smoke — run 49533106092. Merged under the
+maintainer's recorded merge-on-green decision; no tag pushed yet.
