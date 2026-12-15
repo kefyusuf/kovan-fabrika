@@ -1337,6 +1337,11 @@ persisted. Post-fix live record across attempts: single-task
 smokes 2 accepted of 3 runs (§38–39), week-1 chain 1 of 3 tasks
 accepted. Full suite Ran 248 tests OK; ruff/mypy clean.
 
+**PR flow:** branch `fix/live-timeout-recount` → PR #31. CI green
+including installed-smoke and the coverage gate — run 49665753168.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
+
 **PR flow:** branch `pilot/live-week1` → PR #30. CI green
 including installed-smoke and the coverage gate — run 49661717855.
 Merged under branch protection (ADR-F15) with the maintainer's
