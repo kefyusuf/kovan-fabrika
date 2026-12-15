@@ -93,8 +93,9 @@ module = "yaml"
 ignore_missing_imports = true
 
 # Coverage baseline (PILOT-5). CI runs coverage from fabrika/loop
-# with --rcfile=../pyproject.toml; measured product total at
-# adoption was 86% — fail_under is the ratchet floor, not a target.
+# with --rcfile=../pyproject.toml; measured product total was 86% at
+# adoption and 89% after the live-path tests — fail_under is the
+# ratchet floor (currently 87), not a target.
 [tool.coverage.run]
 source = ["."]
 omit = [
@@ -115,5 +116,5 @@ omit = [
 ]
 
 [tool.coverage.report]
-fail_under = 85
+fail_under = 87
 show_missing = true

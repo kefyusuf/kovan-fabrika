@@ -5,10 +5,15 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
+import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -16,6 +21,40 @@ import kovan
 from runner import Ledger
 
 BACKLOG = Path(__file__).resolve().parent.parent / "sample-backlog.yaml"
+ORENEK_REPO = Path(__file__).resolve().parent.parent / "ornek-repo"
+EVAL_SET = Path(__file__).resolve().parent.parent / "eval_set" / "sicaklik-v1.jsonl"
+
+MODEL_DIFF = (
+    "--- a/sicaklik.py\n+++ b/sicaklik.py\n@@ -4,2 +4,2 @@\n"
+    " def celsius_fahrenheit(c: float) -> float:\n"
+    "-    return c * 9 / 5 + 32\n"
+    "+    return c * 9 / 5 + 32 # stub yorum\n"
+)
+
+
+def _stub_handler(payload_content: str):
+    class _H(BaseHTTPRequestHandler):
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length", 0))
+            self.rfile.read(length)
+            body = json.dumps(
+                {"choices": [{"message": {"content": payload_content}}]}
+            ).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    return _H
+
+
+def _stub_server(payload_content: str) -> tuple[HTTPServer, str]:
+    server = HTTPServer(("127.0.0.1", 0), _stub_handler(payload_content))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, f"http://127.0.0.1:{server.server_address[1]}"
 
 
 def calistir(*argv: str) -> tuple[int, str]:
@@ -323,6 +362,94 @@ class DependencyLifecycleTest(unittest.TestCase):
             )
             with self.assertRaises(ValueError):
                 calistir("plan", "--backlog", str(backlog))
+
+
+class LivePathTest(unittest.TestCase):
+    """Live adapter path with stub endpoints (no network, no real model)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.model_server, cls.model_url = _stub_server(
+            json.dumps({"diff": MODEL_DIFF, "not": "stub diff"})
+        )
+        cls.review_server, cls.review_url = _stub_server(
+            json.dumps({"onay": True, "gerekce": "stub incelemeci onayi", "bulgular": []})
+        )
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.model_server.shutdown()
+        cls.review_server.shutdown()
+
+    def test_canli_kosu_gercek_olcumlerle_kabul_eder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            clone = base / "r"
+            subprocess.run(
+                ["git", "clone", "--quiet", str(ORENEK_REPO), str(clone)],
+                capture_output=True, timeout=120, check=True,
+            )
+            backlog = base / "backlog.yaml"
+            backlog.write_text(
+                "isler:\n"
+                "  - {id: LIVE-1, baslik: sicaklik yorum, sinif: C2, loc: 40,"
+                " oncelik: 1, dokunur: [\"sicaklik.py\"]}\n",
+                encoding="utf-8",
+            )
+            key = base / "anahtar.txt"
+            key.write_text("stub-key\n", encoding="utf-8")
+
+            kod, _ = calistir(
+                "run", "--adapter", "http",
+                "--base-url", self.model_url, "--model", "stub-model",
+                "--key-file", str(key),
+                "--repo", str(clone), "--eval-set", str(EVAL_SET),
+                "--review-url", self.review_url,
+                "--review-key-file", str(key), "--review-model", "stub-reviewer",
+                "--backlog", str(backlog), "--out", tmp, "--run-id", "live1",
+                "--test-command", "python -m unittest discover -s tests -t .",
+            )
+            self.assertEqual(kod, 0)
+            ozet = json.loads(
+                (base / "live1" / "ozet.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(ozet["accepted"], 1)
+
+            decisions = [
+                json.loads(s)["payload"]
+                for s in (base / "live1" / "ledger.jsonl")
+                .read_text(encoding="utf-8")
+                .splitlines()
+                if s
+            ]
+            accepted = [d for d in decisions if d.get("kind") == "accepted"]
+            self.assertEqual(len(accepted), 1)
+            gates = {g["gate"]: g["ok"] for g in accepted[0]["gates"]}
+            for gate in ("policy", "tests", "provenance", "review", "eval"):
+                self.assertTrue(gates.get(gate), f"{gate} gate failed: {gates}")
+
+            saved = (base / "live1" / "diffs" / "LIVE-1-a1.diff").read_text(
+                encoding="utf-8"
+            )
+            self.assertEqual(saved, MODEL_DIFF)
+
+            status = subprocess.run(
+                ["git", "-C", str(clone), "status", "--porcelain"],
+                capture_output=True, text=True, timeout=60,
+            ).stdout.strip()
+            self.assertEqual(status, "")
+
+    def test_anahtarsiz_canli_kosu_kapanir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.dict(os.environ):
+                os.environ.pop("KOVAN_API_KEY", None)
+                kod, cikti = calistir(
+                    "run", "--adapter", "http",
+                    "--base-url", self.model_url, "--model", "stub-model",
+                    "--backlog", str(BACKLOG), "--out", tmp, "--run-id", "nokey",
+                )
+            self.assertEqual(kod, 2)
+            self.assertIn("anahtar yok", cikti)
 
 
 if __name__ == "__main__":
