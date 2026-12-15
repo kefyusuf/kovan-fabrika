@@ -1195,3 +1195,27 @@ OK under coverage; ruff/mypy clean (46 files).
 including installed-smoke and the coverage gate at the raised
 floor on 3.11/3.12/3.13 — run 49576137213. Merged under branch
 protection (ADR-F15) with the maintainer's merge-on-green decision.
+
+---
+
+## 41. Error-path tests; coverage ratchet to 88 · December 15, 2026
+
+**Added tests:** `_DogrulayanAdapter` fail-closed paths (inner
+adapter error → `tests: False` with empty diff; reviewer error →
+`review: False` fail-closed; eval findings recorded with
+`eval_not`), the keyless-reviewer CLI exit (2), the active-skill
+weakening scan dropping `tests` to False, and `seedtest.main` /
+`compare` text+JSON reports. Measured effect: `kovan.py` 93% → 96%,
+`seedtest.py` 67% → 99%, product total 89% → 90% (2,507 statements);
+`fail_under` ratcheted 87 → 88.
+
+**Bug found by the new skill test:** `test_zayiflatma_tespiti`
+reset its target detection on the `--- /dev/null` header of
+new-file diffs, so weak assertions in a *newly added* test file
+were never scanned. The `+++ b/<path>` header is now authoritative
+for target detection; `/dev/null` no longer resets it.
+
+**PR flow:** branch `fix/error-path-coverage` → PR #25. CI green
+including installed-smoke and the coverage gate at 88 on
+3.11/3.12/3.13 — run 49578562585. Merged under branch protection
+(ADR-F15) with the maintainer's merge-on-green decision.

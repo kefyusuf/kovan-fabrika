@@ -452,5 +452,129 @@ class LivePathTest(unittest.TestCase):
             self.assertIn("anahtar yok", cikti)
 
 
+class _BozukAdapter:
+    def propose(self, task, attempt):
+        from adapter_http import AdapterError
+
+        raise AdapterError("stub adapter hatasi")
+
+
+class _StubAdapter:
+    def __init__(self, diff: str):
+        self._diff = diff
+
+    def propose(self, task, attempt):
+        from runner import Candidate
+
+        return Candidate(task_id=task.id, tokens=0, diff=self._diff, signals={})
+
+
+class _BozukIncelemeci:
+    def review(self, *args, **kwargs):
+        from reviewer import ReviewerError
+
+        raise ReviewerError("stub incelemeci hatasi")
+
+
+class DogrulayanAdapterHataTest(unittest.TestCase):
+    """_DogrulayanAdapter fail-closed paths (coverage lines 105-162)."""
+
+    def _clone(self, tmp: str) -> Path:
+        clone = Path(tmp) / "r"
+        subprocess.run(
+            ["git", "clone", "--quiet", str(ORENEK_REPO), str(clone)],
+            capture_output=True, timeout=120, check=True,
+        )
+        return clone
+
+    def _task(self):
+        from runner import ChangeClass, Task
+
+        return Task("T1", "stub gorev", ChangeClass.C2, touches=("sicaklik.py",))
+
+    def test_adapter_hatasi_fail_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            clone = self._clone(tmp)
+            adapter = kovan._DogrulayanAdapter(
+                _BozukAdapter(), clone, "python -m unittest discover -s tests -t ."
+            )
+            cand = adapter.propose(self._task(), 1)
+            self.assertEqual(cand.diff, "")
+            self.assertFalse(cand.signals["tests"])
+            self.assertIn("adapter hatasi", cand.signals["not"])
+
+    def test_review_hatasi_fail_closed_olur(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            clone = self._clone(tmp)
+            adapter = kovan._DogrulayanAdapter(
+                _StubAdapter(MODEL_DIFF), clone,
+                "python -m unittest discover -s tests -t .",
+                incelemeci=_BozukIncelemeci(),
+            )
+            cand = adapter.propose(self._task(), 1)
+            self.assertFalse(cand.signals["review"])
+            self.assertIn("fail-closed", cand.signals["inceleme_gerekce"])
+
+    def test_eval_hatalari_isaretlenir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            clone = self._clone(tmp)
+            lines = (clone / "sicaklik.py").read_text(encoding="utf-8").splitlines()
+            idx = next(i for i, line in enumerate(lines) if "return sum(degerler)" in line)
+            diff = (
+                "--- a/sicaklik.py\n+++ b/sicaklik.py\n"
+                f"@@ -{idx},2 +{idx},2 @@\n"
+                f" {lines[idx - 1]}\n"
+                f"-{lines[idx]}\n"
+                "+    return 0\n"
+            )
+            adapter = kovan._DogrulayanAdapter(
+                _StubAdapter(diff), clone,
+                "python -m unittest discover -s tests -t .",
+                eval_set=EVAL_SET,
+            )
+            cand = adapter.propose(self._task(), 1)
+            self.assertLess(cand.signals["eval"], 1.0)
+            self.assertIn("eval_not", cand.signals)
+
+    def test_skill_taramasi_zayiflatmada_tests_dusurur(self):
+        diff = (
+            "diff --git a/tests/test_stub_zayif.py b/tests/test_stub_zayif.py\n"
+            "new file mode 100644\n"
+            "--- /dev/null\n+++ b/tests/test_stub_zayif.py\n"
+            "@@ -0,0 +1,6 @@\n"
+            "+import unittest\n"
+            "+\n"
+            "+class StubZayifTest(unittest.TestCase):\n"
+            "+    def test_zayif(self):\n"
+            "+        self.assertTrue(True)\n"
+            "+\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            clone = self._clone(tmp)
+            adapter = kovan._DogrulayanAdapter(
+                _StubAdapter(diff), clone,
+                "python -m unittest discover -s tests -t .",
+            )
+            cand = adapter.propose(self._task(), 1)
+            self.assertFalse(cand.signals["tests"])
+            self.assertIn("beceri", cand.signals.get("tests_not", ""))
+
+    def test_incelemeci_anahtari_yoksa_kapanir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            key = Path(tmp) / "anahtar.txt"
+            key.write_text("stub\n", encoding="utf-8")
+            with mock.patch.dict(os.environ):
+                os.environ.pop("KOVAN_API_KEY", None)
+                kod, cikti = calistir(
+                    "run", "--adapter", "http",
+                    "--base-url", "http://127.0.0.1:1", "--model", "stub-model",
+                    "--key-file", str(key),
+                    "--review-url", "http://127.0.0.1:1",
+                    "--backlog", str(BACKLOG), "--out", tmp, "--run-id", "nokey2",
+                )
+            self.assertEqual(kod, 2)
+            self.assertIn("incelemeci anahtarı yok", cikti)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
