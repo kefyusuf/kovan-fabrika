@@ -34,6 +34,7 @@ import console
 console.prepare()
 
 from eval_run import run_eval as eval_run_fn  # noqa: E402
+from resources import find_resource  # noqa: E402
 from verify import run_test_command  # noqa: E402
 
 BURASI = Path(__file__).resolve().parent
@@ -154,8 +155,8 @@ def run(repo: Path, eval_set_file: Path, test_command: str, max_mutants: int = 1
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="KOVAN mutasyon testi")
-    parser.add_argument("--repo", default=str(BURASI / "ornek-repo"))
-    parser.add_argument("--set", default=str(BURASI / "eval_set" / "sicaklik-v1.jsonl"))
+    parser.add_argument("--repo", default=str(find_resource("ornek-repo")))
+    parser.add_argument("--set", default=str(find_resource("eval_set/sicaklik-v1.jsonl")))
     parser.add_argument("--test-command", default="python -m unittest discover -s tests -t .")
     parser.add_argument("--max", type=int, default=12)
     parser.add_argument("--json", action="store_true")

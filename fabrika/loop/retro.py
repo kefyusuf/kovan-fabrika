@@ -28,6 +28,7 @@ import console
 
 console.prepare()
 
+from resources import find_resource  # noqa: E402
 from skill import skills_tara  # noqa: E402
 
 BURASI = Path(__file__).resolve().parent
@@ -212,7 +213,7 @@ def uret(runs: Path, vardiya_runs: Path, out: Path, bugun: datetime | None = Non
                 kapı_hatalari[kayit.get("gate", "?")] += 1
                 d = dersler.setdefault(fp, {"gate": kayit.get("gate", "?"), "detail": kayit.get("detail", ""), "seen": 0})
                 d["seen"] += 1
-    beceriler = skills_tara(BURASI / "skills")
+    beceriler = skills_tara(find_resource("skills"))
     vardiya_raporlari = len(list(vardiya_runs.glob("*/sabah-raporu.md")))
 
     istatik: dict[str, Any] = {
@@ -279,9 +280,9 @@ def uret(runs: Path, vardiya_runs: Path, out: Path, bugun: datetime | None = Non
 
 def ana(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="KOVAN haftalık retrospektif")
-    parser.add_argument("--runs", default=str(BURASI / "runs"))
-    parser.add_argument("--shift-runs", default=str(BURASI / "vardiya-runs"))
-    parser.add_argument("--out", default=str(BURASI / "reports"))
+    parser.add_argument("--runs", default=str(Path.cwd() / "runs"))
+    parser.add_argument("--shift-runs", default=str(Path.cwd() / "vardiya-runs"))
+    parser.add_argument("--out", default=str(Path.cwd() / "reports"))
     parser.add_argument("--json", action="store_true")
     parser.add_argument(
         "--log-health",

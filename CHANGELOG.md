@@ -6,6 +6,11 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 ## [Unreleased]
 
 ### Added
+- **Diagnostic tools on resources resolution (PILOT-3):** retro,
+  mutation, simulation and eval_run no longer assume the source
+  layout — skills/eval runner/sample repo resolve via
+  `$KOVAN_HOME` → module dir → cwd, and retro/simulation outputs
+  default under the working directory.
 - **Workspace hygiene guard (PILOT-1/2):** retro now scans the working
   tree for `(2)` duplicate-name files and emits a mechanical check
   when present (18 divergent copies currently inventoried and kept

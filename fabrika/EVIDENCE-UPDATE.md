@@ -963,3 +963,33 @@ tests OK; ruff/mypy clean.
 **PR flow:** branch `fix/pilot-hygiene-guard` → PR #16. CI green
 including installed-smoke — run 49538160767. Merged under the
 maintainer's recorded merge-on-green decision.
+
+---
+
+## 33. Diagnostic tools on resources resolution (PILOT-3 · December 15, 2026)
+
+**Finding:** retro, mutation, simulation and eval_run still assumed
+the source-checkout layout (recorded as a limitation in §25) —
+defaults pointed into the module directory and the eval runner
+script came from `BURASI/eval_set/runner.py`.
+
+**Fix:** retro reads skills via `find_resource("skills")` and its
+`--runs/--shift-runs/--out` defaults anchor at the working
+directory; mutation resolves `--repo`/`--set` defaults via resources;
+simulation's `--out` defaults under the working directory; eval_run
+loads its runner script via `find_resource("eval_set/runner.py")`.
+Checkout behavior is unchanged (module directory is candidate #2).
+
+**TDD evidence:** one behavioral test per tool, each red first —
+sentinel eval runner under `$KOVAN_HOME` must be the script executed
+(marker file + score 0); sentinel empty mutation repo under
+`$KOVAN_HOME` must yield 0 candidates/rc 1 (proving the home repo,
+not the module repo, was mutated); simulation report must land in
+the cwd `simulasyon-runs/`; retro must read a demo skill from
+`$KOVAN_HOME/skills` and write reports under cwd by default. Full
+suite Ran 210 tests OK; ruff/mypy clean. `queue_build` keeps its
+source-layout defaults for now (same pattern, next pilot item).
+
+**PR flow:** branch `fix/pilot-3-diagnostic-resources` → PR #17. CI
+green including installed-smoke — run 49540081579. Merged under the
+maintainer's recorded merge-on-green decision.

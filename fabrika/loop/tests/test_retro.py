@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import tempfile
 import unittest
 from datetime import UTC, datetime
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -89,6 +91,38 @@ class RetroTest(unittest.TestCase):
         s = retro.uret(bos, self.tmp / "v", self.tmp / "out")
         self.assertEqual(s["gpk"]["gorev"], 0)
         self.assertGreaterEqual(len(s["checkler"]), 1)  # rutin bakım komutu
+
+
+class ResourcesTest(unittest.TestCase):
+    """PILOT-3: retro resolves skills via resources; defaults anchor at cwd."""
+
+    def test_beceriler_kovan_home_altindan_okunur(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "home"
+            skill_dir = home / "skills" / "demo-skill"
+            skill_dir.mkdir(parents=True)
+            (skill_dir / "SKILL.md").write_text(
+                "---\nstatus: proposed\n---\n# Demo beceri\n", encoding="utf-8"
+            )
+            runs = _kur(Path(tmp))
+            with mock.patch.dict(os.environ, {"KOVAN_HOME": str(home)}):
+                s = retro.uret(runs, Path(tmp) / "v", Path(tmp) / "out")
+            icerik = Path(s["dosya"]).read_text(encoding="utf-8")
+            self.assertIn("demo-skill", icerik)
+
+    def test_varsayilan_ciktilar_calisma_dizinine_yazilir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            is_dizini = Path(tmp) / "work"
+            is_dizini.mkdir()
+            runs = _kur(Path(tmp))
+            old_cwd = Path.cwd()
+            os.chdir(is_dizini)
+            try:
+                kod = retro.ana(["--runs", str(runs)])
+            finally:
+                os.chdir(old_cwd)
+            self.assertEqual(kod, 0)
+            self.assertTrue(list((is_dizini / "reports").glob("retro-*.md")))
 
 
 class KopyaDosyaTest(unittest.TestCase):
