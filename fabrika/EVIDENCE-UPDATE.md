@@ -959,3 +959,7 @@ dirs) and `uret` emits a mechanical check when any exist — verified
 live: first scan after deletion reported the 18 divergent copies
 and the check appeared in the retro report. Full suite Ran 205
 tests OK; ruff/mypy clean.
+
+**PR flow:** branch `fix/pilot-hygiene-guard` → PR #16. CI green
+including installed-smoke — run 49538160767. Merged under the
+maintainer's recorded merge-on-green decision.
