@@ -5,6 +5,18 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 
 ## [Unreleased]
 
+### Added
+- **Dry pilot week 0 (self-hosting):** `fabrika/loop/pilot-backlog.yaml`
+  holds six real remaining-work items (duplicate-file quarantine with
+  a dependent retro guard, resources for diagnostic tools, mypy test
+  scope, coverage gate, C3 decisions) and `fabrika/PILOT.md` defines
+  the protocol. First two dry runs executed: PILOT-1 completed day 1
+  (canary), PILOT-2 admitted day 2 through the completed file and
+  accepted; PILOT-5 blocked by the policy gate because
+  `.github/workflows/` is a forbidden path — reclassified C3. Dry
+  GPK proxy 2/5 first-turn (synthetic fixture, not model quality).
+  Evidence: EVIDENCE-UPDATE §31.
+
 ## [0.3.0] — 2026-12-15
 
 ### Added

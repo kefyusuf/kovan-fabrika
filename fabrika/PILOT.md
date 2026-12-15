@@ -1,0 +1,68 @@
+# KOVAN dry pilot — week 0 protocol
+
+> Goal: run the factory on **real work in this repo** and measure
+> whether the machine works end to end — before any live-model pilot.
+> Dry mode is synthetic by design; this pilot measures capacity,
+> queue progression and evidence plumbing, **not** real model quality.
+
+## Inputs (decided 2026-12-15)
+
+| Input | Value | Source |
+|---|---|---|
+| Target repo | `kovan-fabrika` itself (self-hosting) | maintainer choice |
+| Review capacity | 3.0 focused hours/day | `user.yaml` convention |
+| Mode | dry (offline, zero tokens), week 1 | maintainer choice |
+| Backlog | `loop/pilot-backlog.yaml` (6 real remaining-work items, 1 dependency chain, 1 C3) | derived from EVIDENCE-UPDATE |
+| State | `loop/state/pilot-tamamlanan.jsonl` (gitignored) | completed-file convention |
+
+## Daily loop
+
+```bash
+cd fabrika/loop
+python kovan.py plan --backlog pilot-backlog.yaml --hours 3 \
+    --completed state/pilot-tamamlanan.jsonl
+python kovan.py run --backlog pilot-backlog.yaml --hours 3 \
+    --run-id pilot-<day> --completed state/pilot-tamamlanan.jsonl
+```
+
+Notes:
+
+- Dry completion records carry `mode: dry` and never count as live
+  delivery evidence (issue #1 semantics).
+- A C3 item never consumes capacity; it lands in the human queue.
+- Week-0 day 1 deliberately uses `--canary 1` so day 2 can prove the
+  cross-run dependency (PILOT-2 waits on PILOT-1).
+
+## Weekly measurement
+
+```bash
+python retro.py --runs runs --out reports --json
+python kovan.py metrics --runs runs
+```
+
+Report, per SYSTEM.md §9 definitions:
+
+- **GPK proxy** (retro): first-decision acceptance rate. In dry mode
+  this is a *fixture* number (`kuru_senaryo` fails ~35% of first
+  attempts by design) — it validates plumbing, not model quality.
+- **Review-hours/PR ≤ 1.0 target**: estimated from `capacity.py`
+  (LOC/500 + 0.25) until observed review time is recorded.
+- Escaped regressions (KKA) and human-fix lines (DSP) stay
+  "not measured" until live mode runs on real diffs.
+
+## Exit criteria (to live pilot)
+
+1. Queue progresses across ≥2 consecutive dry runs via the completed
+   file (blocked/deferred never recorded as done).
+2. Capacity plan matches the 3.0 h/day envelope; no item is deferred
+   forever (dependency chain resolves across runs).
+3. Retro/log-health/drill green on pilot artifacts.
+4. Maintainer records the live-pilot go decision (BYOK key, target
+   repo diffs, frozen eval set for that repo).
+
+## Kill / pause criteria
+
+- Dry mechanics require code changes beyond config/backlog edits →
+  stop and treat as product bugs, not pilot data.
+- Any dry record leaking into live evidence → stop (mode separation
+  is a hard invariant).

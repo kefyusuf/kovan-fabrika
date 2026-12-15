@@ -1,0 +1,69 @@
+# KOVAN dry pilot backlog (week 0) — target: this repo itself.
+#
+# Every item below is real remaining work with an evidence pointer;
+# nothing here is invented sample work. Capacity: 3.0 focused
+# review hours/day (user.yaml convention, 2026-12-15).
+#
+# Run (from fabrika/loop):
+#   python kovan.py plan --backlog pilot-backlog.yaml --hours 3 \
+#       --completed state/pilot-tamamlanan.jsonl
+#   python kovan.py run --backlog pilot-backlog.yaml --hours 3 \
+#       --run-id pilot-1 --completed state/pilot-tamamlanan.jsonl
+# See fabrika/PILOT.md for the week protocol and exit criteria.
+
+isler:
+  # Evidence: 20 untracked "(2)" copies + nested mirror in the working
+  # tree (EVIDENCE-UPDATE §21 describes the sync-yayin mirror flow).
+  - id: PILOT-1
+    baslik: quarantine duplicate (2) files and decide the nested mirror's fate
+    sinif: C1
+    loc: 60
+    oncelik: 1
+    dokunur: ["fabrika/loop/retro.py"]
+
+  # Depends on PILOT-1: the guard only makes sense once the tree is clean.
+  - id: PILOT-2
+    baslik: retro mechanical check that fails on duplicate-name files in the tree
+    sinif: C1
+    loc: 120
+    oncelik: 2
+    bagimlilik: [PILOT-1]
+    dokunur: ["fabrika/loop/retro.py", "fabrika/loop/tests/test_retro.py"]
+
+  # Evidence: EVIDENCE-UPDATE §25 limitation — retro/mutation/
+  # simulation/eval_run still assume the source layout.
+  - id: PILOT-3
+    baslik: move diagnostic tools (retro, mutation, simulation, eval_run) onto resources resolution
+    sinif: C2
+    loc: 200
+    oncelik: 2
+    dokunur: ["fabrika/loop/retro.py", "fabrika/loop/mutation.py", "fabrika/loop/simulation.py", "fabrika/loop/eval_run.py"]
+
+  # Evidence: pyproject [tool.mypy] excludes tests for now (§24).
+  - id: PILOT-4
+    baslik: extend mypy scope to the test suite, starting with inventory/resources tests
+    sinif: C1
+    loc: 150
+    oncelik: 3
+    dokunur: ["fabrika/pyproject.toml", "fabrika/loop/tests/test_ci_inventory.py"]
+
+  # Evidence: coverage measured ad hoc during analysis, never gated.
+  # Learned week-0 day 2: .github/workflows/ is a forbidden path
+  # (goal.yaml), so workflow changes are human-gated — C3, not C1.
+  # The day-2 dry run blocked exactly here (policy) as designed.
+  - id: PILOT-5
+    baslik: wire a coverage baseline gate into CI for the loop modules
+    sinif: C3
+    loc: 100
+    oncelik: 3
+    dokunur: [".github/workflows/tests.yml"]
+
+  # C3: human decisions (branch protection + index publishing).
+  # EVIDENCE-UPDATE §21: protection deliberately off during the solo
+  # initial period; issue #9 non-goal: no publishing without acceptance.
+  - id: PILOT-6
+    baslik: decide branch protection and package-index publishing
+    sinif: C3
+    loc: 40
+    oncelik: 1
+    dokunur: ["fabrika/ADR.md"]
