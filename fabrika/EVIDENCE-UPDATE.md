@@ -1375,4 +1375,9 @@ clean. Protocol finding: tasks are measured independently from
 HEAD (accepted diffs reset), so chained tasks must accumulate
 accepted diffs onto the clone between runs — recorded in
 `PILOT.md`. SYSTEM test breakdown corrected to measured per-file
-counts. Full suite Ran 257 tests OK (see PR); ruff/mypy clean.
+counts. Full suite Ran 252 tests OK; ruff/mypy clean.
+
+**PR flow:** branch `fix/hunk-relocation` → PR #32. CI green
+including installed-smoke and the coverage gate — run 49669054965.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
