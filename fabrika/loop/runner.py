@@ -68,6 +68,7 @@ class Task:
     priority: int = 2  # 1 = highest
     estimate_tokens: int = 10_000
     touches: tuple[str, ...] = ()
+    dependencies: tuple[str, ...] = ()
 
     def sort_key(self) -> tuple[int, int, str]:
         return (self.priority, self.estimate_tokens, self.id)
@@ -350,6 +351,7 @@ class Loop:
         adapter: Adapter,
         workdir: str | Path,
         backlog: Iterable[Task] = (),
+        completed: Iterable[str] = (),
     ):
         self.spec = spec
         self.adapter = adapter
@@ -362,6 +364,10 @@ class Loop:
 
         self.backlog: list[Task] = sorted(backlog, key=lambda t: t.sort_key())
         self.pending: list[Task] = list(self.backlog)
+        # Prerequisites delivered before this run (issue #1). The caller
+        # validates them (including dry/live separation); unknown or
+        # failed prerequisites are simply absent from this set.
+        self.completed_ids: set[str] = set(completed)
 
         self.budget_left = spec.budget_tokens
         self.consecutive_failures = 0
@@ -381,7 +387,7 @@ class Loop:
                 break
             task = self._select()
             if task is None:
-                self.report.stopped = "is_kalmadi"
+                self.report.stopped = "bagimlilik_bekliyor" if self.pending else "is_kalmadi"
                 break
             # Starting a task requires budget at least equal to its estimate.
             # Starting over budget makes the ceiling "approximate"; a ceiling
@@ -408,8 +414,18 @@ class Loop:
             return "plato"
         return ""
 
+    def _satisfied(self) -> set[str]:
+        return self.completed_ids | set(self.report.accepted)
+
     def _select(self) -> Task | None:
-        return self.pending[0] if self.pending else None
+        satisfied = self._satisfied()
+        for task in self.pending:
+            if all(dep in satisfied for dep in task.dependencies):
+                return task
+        return None
+
+    def _drop(self, task: Task) -> None:
+        self.pending = [t for t in self.pending if t is not task]
 
     def _run_task(self, task: Task) -> None:
         attempt = 1
@@ -425,7 +441,7 @@ class Loop:
                     Decision("blocked", task.id, "bütçe aşıldı: doğrulama yapılamaz", [])
                 )
                 self.report.blocked.append(task.id)
-                self.pending.pop(0)
+                self._drop(task)
                 self._note_outcome(progress=False, failure=True)
                 return
 
@@ -437,14 +453,14 @@ class Loop:
             if human_gate is not None:
                 self._decide(Decision("blocked", task.id, human_gate, gates))
                 self.report.blocked.append(task.id)
-                self.pending.pop(0)
+                self._drop(task)
                 self._note_outcome(progress=False, failure=True)
                 return
 
             if not blocking_failures:
                 self._decide(Decision("accepted", task.id, "tüm kapılar geçti", gates))
                 self.report.accepted.append(task.id)
-                self.pending.pop(0)
+                self._drop(task)
                 self._note_outcome(progress=True, failure=False)
                 return
 
@@ -458,7 +474,7 @@ class Loop:
 
             self._decide(Decision("rejected", task.id, reason, gates))
             self._learn(task, first)
-            self.pending.pop(0)
+            self._drop(task)
             self._note_outcome(progress=False, failure=True)
             return
 

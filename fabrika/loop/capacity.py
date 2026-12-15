@@ -106,32 +106,71 @@ def conflicting_pairs(n: int, p: float = DEFAULT_CONFLICT_RATE) -> float:
 
 
 def accept(
-    work_items: list[WorkItem], capacity: float, wip: int | None = None
+    work_items: list[WorkItem],
+    capacity: float,
+    wip: int | None = None,
+    completed: set[str] | frozenset[str] | None = None,
 ) -> CapacityDecision:
-    """Accept work in priority order without exceeding capacity."""
+    """Accept work in priority order without exceeding capacity.
+
+    Lifecycle states (issue #1): *admitted* means returned in
+    ``accepted``; admission alone does not prove the item ran or passed
+    gates. Execution-time readiness (runnable) is enforced by the loop,
+    and only gate-accepted work may be recorded as *delivered* in the
+    completed file. ``completed`` carries prerequisite IDs already
+    delivered before this planning round (validated by the caller,
+    including dry/live separation); a dependency is satisfied when it
+    is completed or admitted earlier in this round. Dependencies on
+    missing IDs or inside cycles never become satisfied, so those
+    items stay deferred deterministically. Duplicate IDs are rejected.
+
+    The >400 LOC split advice and the 85% utilization warning are
+    advisory (see ``capacity_report``), not enforced here: this valve
+    enforces only review capacity, the WIP limit and dependencies.
+    Review hours are estimates from LOC, not observed review time.
+    """
     if capacity < 0:
         raise ValueError("kapasite negatif olamaz")
 
+    seen: set[str] = set()
+    for item in work_items:
+        if item.id in seen:
+            raise ValueError(f"kopya iş kimliği: {item.id}")
+        seen.add(item.id)
+
     remaining = capacity
     decision = CapacityDecision(capacity_hours=capacity)
-    candidates = sorted(work_items, key=lambda g: g.sort_key())
+    satisfied: set[str] = set(completed or ())
     accepted_ids: set[str] = set()
+    pending = sorted(work_items, key=lambda g: g.sort_key())
 
-    for item in candidates:
-        if wip is not None and len(decision.accepted) >= wip:
-            decision.deferred.append(item)
-            continue
-        if any(dep not in accepted_ids for dep in item.dependencies):
-            decision.deferred.append(item)
-            continue
-        needed = review_hours(item.loc)
-        if needed <= remaining + 1e-9:
-            decision.accepted.append(item)
-            accepted_ids.add(item.id)
-            remaining -= needed
-            decision.used_hours += needed
-        else:
-            decision.deferred.append(item)
+    while pending:
+        progress = False
+        for item in list(pending):
+            if wip is not None and len(decision.accepted) >= wip:
+                decision.deferred.extend(pending)
+                return decision
+            if any(
+                dep not in satisfied and dep not in accepted_ids
+                for dep in item.dependencies
+            ):
+                continue  # may become admissible in a later pass
+            needed = review_hours(item.loc)
+            pending.remove(item)
+            if needed <= remaining + 1e-9:
+                decision.accepted.append(item)
+                accepted_ids.add(item.id)
+                remaining -= needed
+                decision.used_hours += needed
+                progress = True
+            else:
+                # Remaining capacity only shrinks, so this is final.
+                decision.deferred.append(item)
+        if not progress:
+            # Remaining items wait on missing/cyclic/deferred
+            # prerequisites; a later round cannot satisfy them.
+            decision.deferred.extend(pending)
+            break
 
     return decision
 

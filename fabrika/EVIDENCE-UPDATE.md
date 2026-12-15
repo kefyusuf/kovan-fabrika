@@ -590,3 +590,49 @@ changes, git came back CLEAN. The flow: edit → sync → commit → push.
 
 **Remaining thresholds:** the API key (the live line), a real backlog,
 optional branch protection.
+
+---
+
+## 22. Capacity lifecycle: dependency readiness across runs (issue #1 · December 15, 2026)
+
+**Finding (from issue #1):** the planner removed completed IDs before
+admission, but `accept()` counted only same-round admissions as satisfied
+dependencies — a dependent of an already-delivered prerequisite was
+deferred forever. `BacklogIsi.task()` dropped dependencies and `Loop`
+re-sorted by priority alone, so admission never proved execution
+readiness; a single priority-ordered pass could also defer a dependent
+before its prerequisite was considered.
+
+**Definitions adopted:** *admitted* (capacity valve accepts) ≠ *runnable*
+(dependencies satisfied at execution time) ≠ *gate-accepted* (loop
+report) ≠ *delivered* (recorded in the completed file). Only delivered
+work satisfies a dependency in a later run. Completion records gained a
+`mode` field: `dry` records are not live delivery evidence, legacy
+records without `mode` count as dry only, live runs accept only
+`mode == "live"`. The >400 LOC and 85% utilization rules are documented
+as advisory; the valve enforces capacity, WIP and dependencies only.
+
+**TDD evidence (vertical slices, red → green per slice):** slice 1
+capacity (completed prerequisite, higher-priority dependent, missing /
+cyclic dependency, duplicate IDs) — red: 2 failures + 1 error, then
+23/23 green. Slice 2 runner (prerequisite order, blocked prerequisite
+never proposes the dependent, previous-run completion, unknown
+dependency waits) — red: `Loop` has no `completed` seam, then 27/27
+green. Slice 3 CLI (run1→run2 via a disposable completed file,
+failed prerequisite never delivers the dependent in either run,
+`plan --completed`, dry/live record separation, duplicate backlog IDs)
+— red: dependent ran despite the blocked prerequisite (`accepted=1`),
+then 18/18 green.
+
+**Result (local):** full suite green — 20 test files, 183 tests
+counted mechanically this revision; retro smoke + log-integrity + S1
+drill + compileall all exit 0. Ruff on the touched files shows the
+same 24 pre-existing findings as before the change (baseline belongs
+to the distribution-assurance work, issue #2). Turkish runtime payload
+keys (`id`, `ts`) are unchanged; `mode` is additive.
+
+**PR flow:** branch `fix/1-capacity-dependency-lifecycle` → PR #4.
+CI on the PR head (4405638) succeeded — run 49496899131, all 20 test
+files + retro smoke + log integrity + S1 drill green on a fresh Linux
+clone. Merged under the maintainer's recorded merge-on-green decision
+(see the PR body's m.2 note).

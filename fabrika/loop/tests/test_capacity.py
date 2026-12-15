@@ -113,6 +113,52 @@ class AcceptTest(unittest.TestCase):
         self.assertEqual(len(decision.accepted), 2)
         self.assertEqual(len(decision.deferred), 3)
 
+    def test_completed_prerequisite_satisfies_dependency(self):
+        # Issue #1: A finished in a previous run (completed set); B must be
+        # admissible in this run even though A is not a candidate anymore.
+        work_items = [WorkItem("B", 40, 1, dependencies=("A",))]
+        decision = accept(work_items, capacity=3.0, completed={"A"})
+
+        self.assertEqual([g.id for g in decision.accepted], ["B"])
+        self.assertEqual(decision.deferred, [])
+
+    def test_higher_priority_dependent_waits_for_prerequisite(self):
+        # Single priority-ordered pass must not defer B merely because it is
+        # considered before its prerequisite A in the same planning round.
+        work_items = [
+            WorkItem("B", 40, 1, dependencies=("A",)),
+            WorkItem("A", 40, 2),
+        ]
+        decision = accept(work_items, capacity=3.0)
+
+        self.assertEqual({g.id for g in decision.accepted}, {"A", "B"})
+        self.assertEqual(decision.deferred, [])
+
+    def test_missing_dependency_defers_dependent(self):
+        work_items = [
+            WorkItem("A", 40, 1),
+            WorkItem("B", 40, 1, dependencies=("YOK",)),
+        ]
+        decision = accept(work_items, capacity=3.0)
+
+        self.assertEqual([g.id for g in decision.accepted], ["A"])
+        self.assertEqual([g.id for g in decision.deferred], ["B"])
+
+    def test_dependency_cycle_defers_members(self):
+        work_items = [
+            WorkItem("A", 40, 1, dependencies=("B",)),
+            WorkItem("B", 40, 1, dependencies=("A",)),
+        ]
+        decision = accept(work_items, capacity=3.0)
+
+        self.assertEqual(decision.accepted, [])
+        self.assertEqual({g.id for g in decision.deferred}, {"A", "B"})
+
+    def test_duplicate_ids_rejected(self):
+        work_items = [WorkItem("A", 40, 1), WorkItem("A", 10, 2)]
+        with self.assertRaises(ValueError):
+            accept(work_items, capacity=3.0)
+
     def test_zero_capacity(self):
         decision = accept([WorkItem("T1", 10, 1)], capacity=0.0)
 
