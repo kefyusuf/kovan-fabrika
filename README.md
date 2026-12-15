@@ -5,8 +5,7 @@
 **A capacity-bounded, evidence-first software factory.**
 
 KOVAN accepts software tasks under explicit capacity accounting, pushes every
-change through a fixed gate sequence (policy → tests → provenance → lint →
-types → review → eval → cost), separates the producer from the approver, and
+change through a fixed gate sequence (policy → lint → types → tests → provenance → review → eval → cost), separates the producer from the approver, and
 records every decision with evidence in a tamper-checked ledger. Dry mode is
 fully offline (zero tokens); live mode uses your own API key (BYOK).
 
@@ -26,9 +25,9 @@ Full setup and the fresh-clone note: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 | Document | Content |
 |---|---|
-| [fabrika/SYSTEM.md](fabrika/SYSTEM.md) | v2 system definition: 3 lines, component table, 192 tests |
+| [fabrika/SYSTEM.md](fabrika/SYSTEM.md) | v2 system definition: 3 lines, component table, 193 tests |
 | [fabrika/README.md](fabrika/README.md) | The 6 principles (İ1–İ6), file map, setup |
-| [fabrika/ADR.md](fabrika/ADR.md) | Architecture decision records (F01–F13) |
+| [fabrika/ADR.md](fabrika/ADR.md) | Architecture decision records (F01–F14) |
 | [fabrika/EVIDENCE-UPDATE.md](fabrika/EVIDENCE-UPDATE.md) | Evidence log (§1–§21) |
 | [CHANGELOG.md](CHANGELOG.md) | Release history (SemVer) |
 

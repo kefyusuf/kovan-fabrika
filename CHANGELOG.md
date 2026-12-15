@@ -6,6 +6,13 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 ## [Unreleased]
 
 ### Changed
+- **Gate-order documentation reconciled (issue #2 slice 4, ADR-F14):**
+  README, CONTRIBUTING and the SYSTEM §5 table now state the executed
+  decision order (`policy → lint → types → tests → provenance →
+  review → eval → cost` from `gates.yaml`), an inventory test enforces
+  it, and decision order is distinguished from measurement collection
+  (live signals are collected in the adapter before decisions). No
+  gate semantics changed; QUALITY.md already matched.
 - **Installed CLI resource resolution (issue #2 slice 3):** the wheel
   ships only .py modules, so entry points now resolve configuration
   resources at runtime — `$KOVAN_HOME`, then the module directory

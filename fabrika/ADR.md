@@ -20,6 +20,7 @@
 | [F11](#adr-f11) | Memory is append-only; no deletion | Accepted |
 | [F12](#adr-f12) | Borrow patterns, not a framework | Accepted |
 | [F13](#adr-f13) | Project identity: KOVAN brand + kovan-fabrika namespace | Accepted |
+| [F14](#adr-f14) | Gate decision order is the configured order; measurement collection is separate | Accepted |
 
 ---
 
@@ -382,6 +383,52 @@ a collapsed space: TheHive etc.).
 
 ---
 
+## ADR-F14
+### Gate decision order is the configured order; measurement collection is separate
+
+**Status:** Accepted · **Date:** 2026-12-15
+
+**Context.** Three documents stated three different gate orders. README
+and CONTRIBUTING said policy → tests → provenance → lint → types →
+review → eval → cost; SYSTEM §5 listed gates in fault-ownership order
+(provenance last); QUALITY §2 already matched the executed order. The
+executed order — `gates.yaml` `order` fields, mirrored in
+`runner.Spec.defaults()` and evaluated fail-fast by `Loop.evaluate` —
+was policy (10) → lint (20) → types (30) → tests (40) → provenance (45)
+→ review (50) → eval (60) → cost (70, non-blocking). The live profile
+(`gates-live.yaml`) uses the identical order and differs only in
+`blocking` flags (lint/types/review warning-only with dated rationale;
+review escalates to blocking with `--review-url`).
+
+**Decision.** The configured order in `gates.yaml` is canonical;
+documentation must match it (an inventory test now enforces this for
+README, CONTRIBUTING and the SYSTEM §5 table). Two concepts are kept
+apart: **decision order** (above, fail-fast) versus **measurement
+collection** — in live mode the adapter collects signals (real test
+run via `verify.py`, eval, review, provenance) inside `propose`,
+before any gate decision, so an early blocking failure does not save
+the measurement cost; in dry mode signals are precomputed fixtures
+(`kuru_senaryo`). Profiles may change `blocking` flags only with the
+existing dated-rationale rule; changing the order itself requires a
+new ADR. `seedtest` gate sets remain measurement experiments, not
+pipeline definitions.
+
+**Consequences.**
+- (+) One source of truth for order; doc drift fails CI.
+- (+) Cheap deterministic gates still run before expensive test/review
+  measurement at decision time.
+- (−) Live measurement cost is spent even for candidates the policy
+  gate will block; short-circuiting collection would complicate the
+  adapter contract and is not claimed.
+
+**Rejected.** Reordering the pipeline to match the old README
+(tests/provenance before lint/types would run the expensive gates
+before the cheap static ones); treating SYSTEM's fault-ownership
+listing as execution order; silently editing `gates.yaml` order
+without an ADR.
+
+---
+
 ## Decision log
 
 | Date | Event |
@@ -389,6 +436,7 @@ a collapsed space: TheHive etc.).
 | 2026-10-21 | F01–F12 accepted (concept version) |
 | 2026-11-17 | F13 accepted — project identity: KOVAN / kovan-fabrika |
 | 2026-11-18 | F13 revision note — README.en.md was folded into README.md; the English framing lives in README.md |
+| 2026-12-15 | F14 accepted — gate decision order = gates.yaml order (docs reconciled, no semantic change); decision vs measurement collection distinguished |
 | — | F07 is counted "partial" until Airlock's T1 model is measured |
 | — | F09's price table will be updated monthly |
 | — | F12 will be revisited on the first real task (v0.2) |
