@@ -664,3 +664,7 @@ log-integrity and the S1 drill exit 0; ruff clean on the new files.
 Still open under #2: the installed-distribution decision and clean-
 environment qualification, gate-order documentation reconciliation
 (with an ADR if semantics change), and ruff/mypy baseline wiring.
+
+**PR flow:** branch `fix/2-ci-discovery-matrix` → PR #5. CI succeeded
+on all three matrix versions (3.11 / 3.12 / 3.13) — run 49519800451.
+Merged under the maintainer's recorded merge-on-green decision.
