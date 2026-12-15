@@ -1,6 +1,8 @@
 # CI tool pins (issue #9 slice 1) — regenerate requirements-ci.lock with:
-#   pip-compile --generate-hashes \
+#   pip-compile --generate-hashes --allow-unsafe \
 #       --output-file=requirements-ci.lock requirements-ci.in
 pyyaml>=6,<7
 ruff==0.17.5
 mypy==2.4.1
+build==1.6.1
+setuptools==84.2.1

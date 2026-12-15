@@ -1,0 +1,81 @@
+name: release
+
+# Tag-driven release (issue #9 slice 3): build wheel+sdist, generate
+# the SBOM, attach SLSA build provenance (Build L2), and publish a
+# GitHub Release. Nothing is published to a package index.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install locked build tools
+        run: pip install -r fabrika/requirements-ci.lock
+      - name: Verify tag matches package version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version="$(python -c "import tomllib; print(tomllib.load(open('fabrika/pyproject.toml','rb'))['project']['version'])")"
+          if [ "$tag" != "$version" ]; then
+            echo "tag $tag != pyproject version $version"
+            exit 1
+          fi
+      - name: Build distributions
+        run: python -m build --no-isolation --sdist --wheel --outdir dist fabrika
+      - name: Generate SBOM
+        run: python fabrika/loop/sbom.py --repo fabrika --output dist/sbom.json
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum kovan_fabrika-* sbom.json > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+  attest:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: read
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: "dist/kovan_fabrika-*"
+
+  release:
+    needs: [build, attest]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/kovan_fabrika-* dist/sbom.json dist/SHA256SUMS \
+            --title "kovan-fabrika $GITHUB_REF_NAME" --generate-notes

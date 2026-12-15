@@ -104,6 +104,30 @@ class LockfileTest(unittest.TestCase):
         self.assertNotIn("ruff==", text)  # pins live in requirements-ci.in/lock
 
 
+class ReleaseWorkflowTest(unittest.TestCase):
+    def test_release_workflow_builds_attests_and_publishes_github_release(self):
+        path = ROOT / ".github" / "workflows" / "release.yml"
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        trigger = data.get(True) or data.get("on") or {}
+        self.assertIn("v*", trigger["push"]["tags"])
+        text = path.read_text(encoding="utf-8")
+        self.assertIn("python -m build", text)
+        self.assertIn("sbom.py", text)
+        self.assertIn("attest-build-provenance", text)
+        self.assertIn("gh release create", text)
+        self.assertNotIn("pypi-publish", text)  # no publishing in this slice
+        self.assertEqual(data.get("permissions", {}).get("contents"), "read")
+
+    def test_package_version_matches_changelog_release(self):
+        with PYPROJECT.open("rb") as fh:
+            version = tomllib.load(fh)["project"]["version"]
+        self.assertEqual(version, "0.3.0")
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        match = re.search(r"(?m)^## \[(\d+\.\d+\.\d+)\]", changelog)
+        self.assertIsNotNone(match, "CHANGELOG must have a released version heading")
+        self.assertEqual(match.group(1), version)
+
+
 class GateOrderDocTest(unittest.TestCase):
     def test_documented_gate_order_matches_configured_order(self):
         def ordered(path: Path) -> list[str]:

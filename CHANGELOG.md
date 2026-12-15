@@ -5,6 +5,15 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-15
+
+### Added
+- **Tag-driven release workflow (issue #9 slice 3):** pushing a
+  `v*` tag that matches the package version builds wheel+sdist with
+  locked tools, generates the SBOM and SHA256SUMS, attaches SLSA
+  build provenance (Build L2), and publishes a GitHub Release.
+  No package-index publishing.
+
 ### Changed
 - **SBOM from lockfile (issue #9 slice 2):** `sbom.py` now takes
   versions from `requirements.lock` first (then `requirements.txt`,
