@@ -31,10 +31,11 @@ import console
 
 console.prepare()
 
+from resources import find_resource  # noqa: E402
 from runner import Ledger, Loop, ScriptedAdapter, Spec  # noqa: E402
 
 BURASI = Path(__file__).resolve().parent
-BACKLOG = BURASI / "sample-backlog.yaml"
+BACKLOG = find_resource("sample-backlog.yaml")
 
 
 def _step(name: str, passed: bool, note: str = "") -> dict:
@@ -50,7 +51,7 @@ def _porcelain(repo: Path) -> str:
 
 
 def run_drill(repo: Path | None = None) -> dict:
-    target = repo or (BURASI / "ornek-repo")
+    target = repo or find_resource("ornek-repo")
     steps: list[dict] = []
     tmp = Path(tempfile.mkdtemp(prefix="kovan-tatbikat-"))
     try:

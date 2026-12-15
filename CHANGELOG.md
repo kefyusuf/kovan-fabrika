@@ -6,6 +6,15 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 ## [Unreleased]
 
 ### Changed
+- **Installed CLI resource resolution (issue #2 slice 3):** the wheel
+  ships only .py modules, so entry points now resolve configuration
+  resources at runtime — `$KOVAN_HOME`, then the module directory
+  (source checkout), then the working directory (`resources.py`) —
+  and anchor outputs at the explicit `--out` or the working
+  directory, never inside the module directory. A clean-venv smoke
+  job (`smoke_installed.py`) qualifies the installed `kovan` end to
+  end in CI. Diagnostic tools without entry points (retro, mutation,
+  simulation, eval_run) still assume the source layout.
 - **Lint/type gates wired into CI (issue #2 slice 2):** `ruff check`
   and `mypy` now run as blocking steps (pinned tool versions) before
   the test suite, with the baseline declared in `fabrika/pyproject.toml`

@@ -31,6 +31,7 @@ import console
 
 console.prepare()
 
+from resources import find_resource  # noqa: E402
 from runner import Ledger  # noqa: E402
 from seedtest import default_faults, default_gates  # noqa: E402
 from seedtest import run as seedtest_run  # noqa: E402
@@ -97,7 +98,16 @@ def scan_sources(kaynaklar: list[dict], harcanan: Collection[str] = frozenset())
         if kaynak.get("tur") != "dosya":
             continue
         yol = Path(str(kaynak.get("yol", "")))
-        yol = (ROOT / yol).resolve() if not yol.is_absolute() else yol.resolve()
+        if not yol.is_absolute():
+            bulundu = None
+            for taban in (ROOT, Path.cwd()):
+                aday = taban / yol
+                if aday.exists():
+                    bulundu = aday.resolve()
+                    break
+            yol = bulundu if bulundu is not None else find_resource(str(yol))
+        else:
+            yol = yol.resolve()
         dosya_yollari.append(str(yol))
         cozumlu[str(kaynak.get("yol", ""))] = yol
     tumu_tukendi = bool(dosya_yollari) and all(p in harcanan for p in dosya_yollari)
@@ -128,7 +138,9 @@ def scan_sources(kaynaklar: list[dict], harcanan: Collection[str] = frozenset())
             okunan.append(
                 {
                     "konu": kaynak.get("konu", yol.name),
-                    "kaynak_dosya": str(yol.relative_to(ROOT)),
+                    "kaynak_dosya": (
+                        str(yol.relative_to(ROOT)) if yol.is_relative_to(ROOT) else str(yol)
+                    ),
                     "url": eslesme.group(0)[:120] if eslesme else "",
                     "baglam": satir[:180],
                     "tekrar_tarama": tekrar,
@@ -224,9 +236,9 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     r = sub.add_parser("run")
     r.add_argument("--id", default=datetime.now().strftime("vardiya-%Y%m%d-%H%M"))
-    r.add_argument("--source", default=str(BURASI / "source-queue.yaml"))
-    r.add_argument("--runs", default=str(BURASI / "runs"))
-    r.add_argument("--out", default=str(BURASI / "vardiya-runs"))
+    r.add_argument("--source", default=str(find_resource("source-queue.yaml")))
+    r.add_argument("--runs", default=str(Path.cwd() / "runs"))
+    r.add_argument("--out", default=str(Path.cwd() / "vardiya-runs"))
     args = parser.parse_args(argv)
     return run_shift(args)
 

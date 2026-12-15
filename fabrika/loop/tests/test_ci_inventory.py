@@ -74,6 +74,11 @@ class WorkflowContractTest(unittest.TestCase):
         self.assertEqual(str(tool["mypy"]["python_version"]), "3.11")
         self.assertTrue(tool["mypy"]["exclude"])
 
+    def test_workflow_has_installed_smoke_job(self):
+        data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+        self.assertIn("installed-smoke", data["jobs"])
+        self.assertIn("smoke_installed", WORKFLOW.read_text(encoding="utf-8"))
+
     def test_workflow_does_not_enumerate_test_files(self):
         found = re.findall(
             r"tests/(?:skills/)?test_\w+\.py", WORKFLOW.read_text(encoding="utf-8")

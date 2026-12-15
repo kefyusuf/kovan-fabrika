@@ -41,6 +41,7 @@ from adapter_http import AdapterError, HttpAdapter  # noqa: E402
 from capacity import WorkItem, accept, review_hours  # noqa: E402
 from compliance import signal as uyum_sinyali  # noqa: E402
 from eval_run import run_eval as eval_run_fn  # noqa: E402
+from resources import find_resource  # noqa: E402
 from reviewer import Reviewer, ReviewerError  # noqa: E402
 from runner import (  # noqa: E402
     Adapter,
@@ -124,7 +125,7 @@ class _DogrulayanAdapter:
             if tarama["ihlal"]:
                 birlesik["tests"] = False
                 birlesik["tests_not"] = f"beceri taraması: {tarama['neden']}"
-                skill.kullanim_yaz(BURASI / "skills", "tests-kapisi-tekrar-dusmesi")
+                skill.kullanim_yaz(find_resource("skills"), "tests-kapisi-tekrar-dusmesi")
         prov = uyum_sinyali(cand.diff, self.uyum_izinli, self.repo)
         birlesik["provenance"] = bool(prov["provenance"])
         birlesik["uyum_not"] = str(prov["not"])
@@ -342,13 +343,15 @@ def cmd_run(args: argparse.Namespace) -> int:
         kabul_edilen = [i for i in kabul_edilen if i.id in kabul_id]
 
     run_id = args.run_id or datetime.now().strftime("%Y%m%d-%H%M%S")
-    run_dir = Path(args.out) / run_id if args.out else BURASI / "runs" / run_id
+    # Outputs anchor at the explicit --out or the working directory,
+    # never inside the (possibly read-only) module directory.
+    run_dir = Path(args.out) / run_id if args.out else Path.cwd() / "runs" / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
 
-    spec = Spec.load(BURASI)
+    spec = Spec.load(find_resource("goal.yaml").parent)
     adapter: Adapter
     if canli:
-        spec.gates = canli_kapilar_yukle(BURASI / "gates-live.yaml")
+        spec.gates = canli_kapilar_yukle(find_resource("gates-live.yaml"))
         anahtar = _anahtar_oku(args.key_file)
         if not anahtar:
             print("HATA: anahtar yok — --key-file veya KOVAN_API_KEY ortam değişkeni")
@@ -625,19 +628,19 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="KOVAN mini fabrika")
     parser.add_argument(
         "--config",
-        default=str(BURASI / "user.yaml"),
+        default=str(find_resource("user.yaml")),
         help="kullanıcı yapılandırması (yoksa yok sayılır)",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("plan", help="kapasiteye göre kabul listesi")
-    p.add_argument("--backlog", default=str(BURASI / "sample-backlog.yaml"))
+    p.add_argument("--backlog", default=str(find_resource("sample-backlog.yaml")))
     p.add_argument("--hours", type=float, default=3.0)
     p.add_argument("--completed", default="", help="tamamlanan iş kaydı (JSONL); verilirse kuyruk ilerler")
     p.set_defaults(func=cmd_plan)
 
     r = sub.add_parser("run", help="kabul et ve çalıştır")
-    r.add_argument("--backlog", default=str(BURASI / "sample-backlog.yaml"))
+    r.add_argument("--backlog", default=str(find_resource("sample-backlog.yaml")))
     r.add_argument("--hours", type=float, default=3.0)
     r.add_argument("--seed", type=int, default=0)
     r.add_argument("--max-turns", type=int, default=20)
@@ -651,7 +654,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--key-file", default="")
     r.add_argument("--repo", default="", help="gerçek test koşumu için git deposu")
     r.add_argument("--eval-set", default="", help="dondurulmuş vaka seti (JSONL); verilirse eval bloklayıcı")
-    r.add_argument("--compliance-allowlist", default=str(BURASI / "compliance-allowlist.yaml"), help="izinli üçüncü taraf import listesi")
+    r.add_argument("--compliance-allowlist", default=str(find_resource("compliance-allowlist.yaml")), help="izinli üçüncü taraf import listesi")
     r.add_argument("--egress-log", default="", help="dış çağrı denetim dosyası (JSONL)")
     r.add_argument("--review-url", default="", help="bağımsız incelemeci uç noktası")
     r.add_argument("--review-model", default="")
@@ -671,15 +674,15 @@ def main(argv: list[str] | None = None) -> int:
     s.set_defaults(func=cmd_status)
 
     d = sub.add_parser("metrics", help="tüm koşuların çapraz metrikleri")
-    d.add_argument("--runs", default=str(BURASI / "runs"))
-    d.add_argument("--shift-runs", default=str(BURASI / "vardiya-runs"))
+    d.add_argument("--runs", default=str(Path.cwd() / "runs"))
+    d.add_argument("--shift-runs", default=str(Path.cwd() / "vardiya-runs"))
     d.add_argument("--json", action="store_true")
     d.set_defaults(func=cmd_durum)
 
     # Kullanıcı yapılandırması → alt ayrıştırıcı varsayılanları (CLI ezer).
     config_path = next(
         (Path(argv[i + 1]) for i, a in enumerate(argv) if a == "--config" and i + 1 < len(argv)),
-        BURASI / "user.yaml",
+        find_resource("user.yaml"),
     )
     if config_path.exists():
         try:
