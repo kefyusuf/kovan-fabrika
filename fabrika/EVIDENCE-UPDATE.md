@@ -923,3 +923,39 @@ with the human decisions.
 **PR flow:** branch `fix/pilot-week0` → PR #15. CI green
 including installed-smoke — run 49536734877. Merged under the
 maintainer's recorded merge-on-green decision.
+
+---
+
+## 32. Workspace hygiene: duplicate inventory + retro guard (PILOT-1/2 · December 15, 2026)
+
+**Inventory before any deletion (normalized line-ending compare):**
+of 21 in-scope `(2)` files, only 4 were byte-identical to their
+tracked counterpart (`feature_request (2).md` and the three
+`ornek-repo` .py twins); 18 are divergent older snapshots — tracked
+files have grown since — including 6 Turkish originals with no
+same-name counterpart (ARASTIRMA, KALITE, MIMARI, OGRENME,
+ORGANIZASYON, YOL-HARITASI). Blind deletion would have destroyed
+the only copies of the originals.
+
+**Deleted (verified identical only):** those 4 files plus 3
+regenerable `__pycache__` (2).pyc copies. The three `ornek-repo`
+twins **regenerated during subsequent test-suite runs** (today's
+mtimes; source not isolated — a sync client is suspected), which is
+exactly why deletion alone is not the defense.
+
+**Retained pending maintainer diff-review:** the 18 divergent `(2)`
+copies; the nested `kovan-fabrika/` mirror (deletion attempts were
+refused by preservation asserts — e.g. its `CODE_OF_CONDUCT.md` has
+lines not in the tracked copy); `sync-yayin.ps1` (mirror flow is
+superseded by tag-driven releases, §29–30, but the script stays
+locally until the review); `.scratch/` (one-off migration scripts);
+`arastirma/` (research sources cited by ADRs); `graft/` (tool index,
+regenerable). All are now covered by `.gitignore` so they can never
+be committed by accident.
+
+**Guard (PILOT-2, TDD):** `retro.kopya_dosya_taramasi` scans the
+working tree for ` (2)` names (excluding .git/graft/mirror/runtime
+dirs) and `uret` emits a mechanical check when any exist — verified
+live: first scan after deletion reported the 18 divergent copies
+and the check appeared in the retro report. Full suite Ran 205
+tests OK; ruff/mypy clean.
