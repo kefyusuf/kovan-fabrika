@@ -1305,6 +1305,11 @@ deterministic adapter engineering, then rerun week 1. Live GPK so
 far (post-fix smokes): 2 accepted of 3 single-task runs (§38–39);
 week-1 multi-task acceptance: 0 of 1 chain completed.
 
+**PR flow:** branch `pilot/live-week1` → PR #30. CI green
+including installed-smoke and the coverage gate — run 49661717855.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
+
 **PR flow:** branch `docs/release-evidence-v031` → PR #29. CI green
 including installed-smoke — run 49603209074. Merged under branch
 protection (ADR-F15) with the maintainer's merge-on-green decision.
