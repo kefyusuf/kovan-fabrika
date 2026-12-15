@@ -1044,3 +1044,27 @@ exact CI commands: 213 tests OK, report TOTAL 86%, rc 0.
 including the coverage gate on 3.11/3.12/3.13 and installed-smoke —
 run 49544881277. Merged under the maintainer's recorded merge-on-green
 decision (workflow edit explicitly approved).
+
+---
+
+## 36. Branch protection enabled; index publishing deferred (PILOT-6 · December 15, 2026)
+
+**Decisions (maintainer, December 15):** enable check-based branch
+protection on `main` without a review requirement; defer PyPI
+publishing (GitHub Release remains the sole channel). Recorded as
+ADR-F15.
+
+**Applied and verified via the GitHub API:** `PUT …/branches/main/protection`
+returned the active rule — strict required contexts
+`tests (3.11)`, `tests (3.12)`, `tests (3.13)`, `installed-smoke`;
+`required_pull_request_reviews: null`; `enforce_admins: false`;
+force pushes and deletions disabled. A follow-up `GET` confirmed
+the same values. This reverses §21's deliberate no-protection
+posture because its stated precondition ("evaluated once the PR
+flow starts") is now met — 19 PRs merged with CI evidence.
+
+**Effect:** direct pushes to `main` are now platform-blocked; the
+PR → green CI → merge flow used throughout this log is enforced by
+GitHub rather than convention. The admin bypass and the solo
+m.2 exception remain recorded risks until a second maintainer
+joins (ADR-F15 re-evaluation trigger).
