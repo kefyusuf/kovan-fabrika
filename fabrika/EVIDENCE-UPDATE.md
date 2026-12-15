@@ -883,3 +883,39 @@ Published GitHub Release assets, verified after download:
 provenance from the release workflow). Nothing was published to a
 package index. This is the first git tag and first GitHub Release
 in the project's history; the SemVer claim is now verifiable.
+
+---
+
+## 31. Dry pilot week 0 — first real-backlog runs (December 15, 2026)
+
+**Setup (maintainer decisions):** target = this repo itself
+(self-hosting), capacity 3.0 focused hours/day, dry mode first.
+Backlog `loop/pilot-backlog.yaml`: six real remaining-work items
+(duplicate-file quarantine → dependent retro guard, resources for
+diagnostic tools, mypy test scope, coverage gate, C3 decisions),
+protocol in `PILOT.md`. No sample work was invented.
+
+**Day 1 (plan + canary run):** plan accepted PILOT-1…5 at 84%
+occupancy with PILOT-6 (C3) in the human queue. Canary-1 run
+accepted PILOT-1 only; completed file recorded it with
+`mode: dry`.
+
+**Day 2 (completed file carried over):** plan admitted PILOT-2
+through the completed prerequisite (the issue #1 lifecycle on real
+work) plus PILOT-3/4/5 at 71%. Run result: 3 accepted (PILOT-2/3/4),
+1 blocked — PILOT-5 hit the policy gate (`yasak yol:
+.github/workflows/`), because `goal.yaml` forbids workflow paths.
+That block is the constitution working as designed; the item was
+reclassified C1 → C3 in the backlog. Retro GPK proxy over the two
+pilot ledgers: 2/5 first-turn acceptance = 40% — a synthetic dry
+fixture number (by-design first-attempt failures), **not** model
+quality. Post-correction plan: queue empty except the human queue
+(PILOT-5, PILOT-6), occupancy 0%.
+
+**Status vs PILOT.md exit criteria:** (1) queue progresses across
+runs without recording blocked/deferred as done ✓; (2) dependency
+chain resolves across runs ✓; (3) retro computed from pilot
+ledgers, full suite green (202 tests) ✓; (4) live-pilot go decision
+still pending with the maintainer (BYOK key + real diffs). Next
+real work items are the pilot backlog itself, in order, starting
+with the human decisions.
