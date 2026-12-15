@@ -181,5 +181,129 @@ class RunTest(unittest.TestCase):
             self.assertIn("OK", cikti)
 
 
+class DependencyLifecycleTest(unittest.TestCase):
+    """Issue #1: admitted != runnable != gate-accepted != delivered."""
+
+    def _backlog(self, tmp: str, body: str) -> Path:
+        yol = Path(tmp) / "backlog.yaml"
+        yol.write_text(body, encoding="utf-8")
+        return yol
+
+    def _kayitlar(self, durum: Path) -> dict[str, dict]:
+        if not durum.exists():
+            return {}
+        return {
+            json.loads(s)["id"]: json.loads(s)
+            for s in durum.read_text(encoding="utf-8").splitlines()
+            if s.strip()
+        }
+
+    def test_run2_admits_dependent_of_run1_completed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            backlog = self._backlog(
+                tmp,
+                "isler:\n"
+                "  - {id: A, baslik: oncul, sinif: C2, loc: 40, oncelik: 2, dokunur: [\"src/a.py\"]}\n"
+                "  - {id: B, baslik: bagimli, sinif: C2, loc: 40, oncelik: 1, bagimlilik: [A], dokunur: [\"src/b.py\"]}\n",
+            )
+            durum = Path(tmp) / "tamamlanan.jsonl"
+
+            kod, _ = calistir(
+                "run", "--backlog", str(backlog), "--out", tmp,
+                "--run-id", "r1", "--canary", "1", "--completed", str(durum),
+            )
+            self.assertEqual(kod, 0)
+            ozet1 = json.loads((Path(tmp) / "r1" / "ozet.json").read_text(encoding="utf-8"))
+            self.assertEqual(ozet1["kabul"], ["A"])
+            kayitlar = self._kayitlar(durum)
+            self.assertEqual(kayitlar["A"]["mode"], "dry")
+
+            kod, _ = calistir(
+                "run", "--backlog", str(backlog), "--out", tmp,
+                "--run-id", "r2", "--completed", str(durum),
+            )
+            self.assertEqual(kod, 0)
+            ozet2 = json.loads((Path(tmp) / "r2" / "ozet.json").read_text(encoding="utf-8"))
+            self.assertEqual(ozet2["tamamlanan_atlandi"], 1)
+            self.assertIn("B", ozet2["kabul"])
+            self.assertEqual(ozet2["accepted"], 1)
+            self.assertIn("B", self._kayitlar(durum))
+
+    def test_failed_prerequisite_never_delivers_dependent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            backlog = self._backlog(
+                tmp,
+                "isler:\n"
+                "  - {id: A, baslik: sir, sinif: C2, loc: 40, oncelik: 2, dokunur: [\".secrets/prod.env\"]}\n"
+                "  - {id: B, baslik: bagimli, sinif: C2, loc: 40, oncelik: 1, bagimlilik: [A], dokunur: [\"src/b.py\"]}\n",
+            )
+            durum = Path(tmp) / "tamamlanan.jsonl"
+            for run_id in ("f1", "f2"):
+                kod, _ = calistir(
+                    "run", "--backlog", str(backlog), "--out", tmp,
+                    "--run-id", run_id, "--completed", str(durum),
+                )
+                self.assertEqual(kod, 0)
+                ozet = json.loads((Path(tmp) / run_id / "ozet.json").read_text(encoding="utf-8"))
+                self.assertEqual(ozet["accepted"], 0)
+            kayitlar = self._kayitlar(durum)
+            self.assertNotIn("A", kayitlar)
+            self.assertNotIn("B", kayitlar)
+
+    def test_plan_honours_completed_prerequisite(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            backlog = self._backlog(
+                tmp,
+                "isler:\n"
+                "  - {id: A, baslik: oncul, sinif: C2, loc: 40, oncelik: 2, dokunur: [\"src/a.py\"]}\n"
+                "  - {id: B, baslik: bagimli, sinif: C2, loc: 40, oncelik: 1, bagimlilik: [A], dokunur: [\"src/b.py\"]}\n",
+            )
+            durum = Path(tmp) / "tamamlanan.jsonl"
+            durum.write_text(json.dumps({"id": "A"}) + "\n", encoding="utf-8")
+
+            kod, cikti = calistir(
+                "plan", "--backlog", str(backlog), "--hours", "3",
+                "--completed", str(durum),
+            )
+            self.assertEqual(kod, 0)
+            kabul_satiri = next(s for s in cikti.splitlines() if s.startswith("Kabul"))
+            self.assertIn("B", kabul_satiri)
+            self.assertNotIn("A", kabul_satiri)
+
+    def test_tamamlanan_mode_ayrimi(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            durum = Path(tmp) / "tamamlanan.jsonl"
+            durum.write_text(
+                "\n".join(
+                    [
+                        json.dumps({"id": "DRY1", "mode": "dry"}),
+                        json.dumps({"id": "LIVE1", "mode": "live"}),
+                        json.dumps({"id": "ESKI1"}),
+                        "{bozuk json",
+                        "",
+                    ]
+                ),
+                encoding="utf-8",
+            )
+
+            self.assertEqual(
+                kovan._tamamlanan_oku(durum, canli=False), {"DRY1", "LIVE1", "ESKI1"}
+            )
+            # Dry records are not live delivery evidence; legacy records
+            # (no mode) count as dry only. Malformed lines never count.
+            self.assertEqual(kovan._tamamlanan_oku(durum, canli=True), {"LIVE1"})
+
+    def test_kopya_kimlikli_backlog_reddedilir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            backlog = self._backlog(
+                tmp,
+                "isler:\n"
+                "  - {id: A, baslik: bir, sinif: C2, loc: 40, oncelik: 1, dokunur: [\"src/a.py\"]}\n"
+                "  - {id: A, baslik: iki, sinif: C2, loc: 40, oncelik: 1, dokunur: [\"src/b.py\"]}\n",
+            )
+            with self.assertRaises(ValueError):
+                calistir("plan", "--backlog", str(backlog))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -3,6 +3,22 @@
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](https://semver.org/).
 All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 
+## [Unreleased]
+
+### Fixed
+- **Capacity lifecycle (issue #1):** a dependent task whose prerequisite was
+  delivered in an earlier run is now admitted and runnable instead of being
+  deferred forever. The planner carries validated completed prerequisites
+  across runs, resolves dependencies regardless of priority order in the
+  same round, and rejects duplicate backlog IDs; missing IDs and dependency
+  cycles defer deterministically. The execution loop enforces readiness
+  (a dependent is never proposed before its prerequisite is gate-accepted
+  or previously delivered), canary selection is dependency-closed, and
+  completion records now carry a `mode` field: dry records are not live
+  delivery evidence, and legacy records without `mode` count as dry only.
+  The >400 LOC and 85% utilization rules are documented as advisory, not
+  enforced by the capacity valve.
+
 ## [0.2.1] — 2026-11-16
 
 ### Fixed

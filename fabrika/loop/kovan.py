@@ -180,13 +180,18 @@ class BacklogIsi:
             priority=self.oncelik,
             estimate_tokens=max(1_000, self.loc * 40),
             touches=self.dokunur,
+            dependencies=self.bagimlilik,
         )
 
 
 def backlog_oku(path: str | Path) -> list[BacklogIsi]:
     data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
     isler: list[BacklogIsi] = []
+    gorulen: set[str] = set()
     for row in data.get("isler", []):
+        if str(row.get("id", "")) in gorulen:
+            raise ValueError(f"kopya iş kimliği: {row.get('id')}")
+        gorulen.add(str(row.get("id", "")))
         sinif = str(row.get("sinif", "C2")).upper()
         if sinif not in SINIFLAR:
             raise ValueError(f"{row.get('id')}: geçersiz sınıf {sinif}")
@@ -240,15 +245,51 @@ def kuru_senaryo(isler: list[BacklogIsi], seed: int = 0) -> dict[str, list[Candi
     return senaryo
 
 
-def _capacity_summary(items: list[BacklogIsi], hours: float):
-    return accept([i.work_item() for i in items], capacity=hours)
+def _tamamlanan_oku(dosya: Path, *, canli: bool) -> set[str]:
+    """Tamamlanan kaydından önkoşul kimliklerini oku (issue #1).
+
+    Kayıtlar delivered sayılır; dry kaydı live teslim kanıtı olmaz.
+    Kayıtta ``mode`` yoksa (eski kayıt) kayıt dry sayılır. Bozuk ya da
+    kimliksiz satırlar teslim sayılmaz (fail-closed); canlı koşuda
+    yalnızca ``mode == "live"`` kayıtları geçer.
+    """
+    if not dosya.exists():
+        return set()
+    sonuc: set[str] = set()
+    for satir in dosya.read_text(encoding="utf-8").splitlines():
+        if not satir.strip():
+            continue
+        try:
+            kayit = json.loads(satir)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(kayit, dict):
+            continue
+        kimlik = kayit.get("id", "")
+        if not kimlik:
+            continue
+        if canli and kayit.get("mode") != "live":
+            continue
+        sonuc.add(kimlik)
+    return sonuc
+
+
+def _capacity_summary(items: list[BacklogIsi], hours: float, completed_ids=()):
+    return accept(
+        [i.work_item() for i in items], capacity=hours, completed=set(completed_ids)
+    )
 
 
 def cmd_plan(args: argparse.Namespace) -> int:
     isler = backlog_oku(args.backlog)
     c3 = [i for i in isler if i.sinif is ChangeClass.C3]
     adaylar = [i for i in isler if i.sinif is not ChangeClass.C3]
-    karar = _capacity_summary(adaylar, args.hours)
+    tamamlanan_dosya = Path(args.completed) if getattr(args, "completed", "") else None
+    tamamlanan_id = (
+        _tamamlanan_oku(tamamlanan_dosya, canli=False) if tamamlanan_dosya else set()
+    )
+    adaylar = [i for i in adaylar if i.id not in tamamlanan_id]
+    karar = _capacity_summary(adaylar, args.hours, tamamlanan_id)
     print(f"Kapasite: {args.hours:.1f} saat")
     print(f"Kabul   : {', '.join(g.id for g in karar.accepted) or '-'}")
     print(f"Ertelenen: {', '.join(g.id for g in karar.deferred) or '-'}")
@@ -262,27 +303,41 @@ def cmd_run(args: argparse.Namespace) -> int:
     c3 = [i for i in isler if i.sinif is ChangeClass.C3]
     adaylar = [i for i in isler if i.sinif is not ChangeClass.C3]
 
-    # Completion-aware kuyruk: tamamlanan işler backlog'tan çıkar.
+    # Completion-aware kuyruk: tamamlanan işler backlog'tan çıkar ve
+    # bağımlılıklarda önkoşul olarak geçer (issue #1). Dry kaydı live
+    # teslim kanıtı sayılmaz; ayrım _tamamlanan_oku'dadır.
+    canli = args.adapter == "http"
     atlanan_tamamlanan = 0
     tamamlanan_dosya = Path(args.completed) if args.completed else None
-    tamamlanan_id = set()
-    if tamamlanan_dosya and tamamlanan_dosya.exists():
-        for satir in tamamlanan_dosya.read_text(encoding="utf-8").splitlines():
-            if satir.strip():
-                tamamlanan_id.add(json.loads(satir).get("id", ""))
+    tamamlanan_id = (
+        _tamamlanan_oku(tamamlanan_dosya, canli=canli) if tamamlanan_dosya else set()
+    )
+    if tamamlanan_id:
         onceki = len(adaylar)
         adaylar = [i for i in adaylar if i.id not in tamamlanan_id]
         atlanan_tamamlanan = onceki - len(adaylar)
 
-    karar = _capacity_summary(adaylar, args.hours)
+    karar = _capacity_summary(adaylar, args.hours, tamamlanan_id)
     kabul_id = {g.id for g in karar.accepted}
     kabul_edilen = [i for i in adaylar if i.id in kabul_id]
     if args.canary and len(kabul_edilen) > args.canary:
         # Kanarya: yalnızca ilk N iş; kalan kapasite harcanmış sayılır
-        # (dürüst muhasebe) ama koşulmaz.
-        karar.deferred.extend(g for g in karar.accepted[args.canary:])
-        karar.accepted = karar.accepted[: args.canary]
-        kabul_id = {g.id for g in karar.accepted}
+        # (dürüst muhasebe) ama koşulmaz. Seçim bağımlılık-kapalı olmalı:
+        # önkoşulu kanarya dışında kalan iş koşuya giremez.
+        secilen = []
+        secilen_id: set[str] = set()
+        kalan = []
+        for g in karar.accepted:
+            if len(secilen) < args.canary and all(
+                d in tamamlanan_id or d in secilen_id for d in g.dependencies
+            ):
+                secilen.append(g)
+                secilen_id.add(g.id)
+            else:
+                kalan.append(g)
+        karar.deferred.extend(kalan)
+        karar.accepted = secilen
+        kabul_id = secilen_id
         kabul_edilen = [i for i in kabul_edilen if i.id in kabul_id]
 
     run_id = args.run_id or datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -290,7 +345,6 @@ def cmd_run(args: argparse.Namespace) -> int:
     run_dir.mkdir(parents=True, exist_ok=True)
 
     spec = Spec.load(BURASI)
-    canli = args.adapter == "http"
     if canli:
         spec.gates = canli_kapilar_yukle(BURASI / "gates-live.yaml")
         anahtar = _anahtar_oku(args.key_file)
@@ -333,6 +387,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         adapter=adapter,
         workdir=run_dir,
         backlog=[i.task() for i in kabul_edilen],
+        completed=tamamlanan_id,
     )
     rapor = loop.run(max_rounds=args.max_turns)
     ok, kayit, neden = loop.ledger.verify()
@@ -381,7 +436,11 @@ def cmd_run(args: argparse.Namespace) -> int:
             for task_id in rapor.accepted:
                 fh.write(
                     json.dumps(
-                        {"id": task_id, "ts": datetime.now(timezone.utc).isoformat()},
+                        {
+                            "id": task_id,
+                            "ts": datetime.now(timezone.utc).isoformat(),
+                            "mode": "live" if canli else "dry",
+                        },
                         ensure_ascii=False,
                     )
                     + "\n"
@@ -572,6 +631,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("plan", help="kapasiteye göre kabul listesi")
     p.add_argument("--backlog", default=str(BURASI / "sample-backlog.yaml"))
     p.add_argument("--hours", type=float, default=3.0)
+    p.add_argument("--completed", default="", help="tamamlanan iş kaydı (JSONL); verilirse kuyruk ilerler")
     p.set_defaults(func=cmd_plan)
 
     r = sub.add_parser("run", help="kabul et ve çalıştır")
