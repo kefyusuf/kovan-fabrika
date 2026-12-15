@@ -28,7 +28,7 @@ Full setup and the fresh-clone note: [CONTRIBUTING.md](CONTRIBUTING.md).
 | [fabrika/SYSTEM.md](fabrika/SYSTEM.md) | v2 system definition: 3 lines, component table, 213 tests |
 | [fabrika/PILOT.md](fabrika/PILOT.md) | Dry pilot protocol: real backlog, daily loop, exit criteria |
 | [fabrika/README.md](fabrika/README.md) | The 6 principles (İ1–İ6), file map, setup |
-| [fabrika/ADR.md](fabrika/ADR.md) | Architecture decision records (F01–F14) |
+| [fabrika/ADR.md](fabrika/ADR.md) | Architecture decision records (F01–F15) |
 | [fabrika/EVIDENCE-UPDATE.md](fabrika/EVIDENCE-UPDATE.md) | Evidence log (§1–§21) |
 | [CHANGELOG.md](CHANGELOG.md) | Release history (SemVer) |
 

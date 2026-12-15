@@ -21,6 +21,7 @@
 | [F12](#adr-f12) | Borrow patterns, not a framework | Accepted |
 | [F13](#adr-f13) | Project identity: KOVAN brand + kovan-fabrika namespace | Accepted |
 | [F14](#adr-f14) | Gate decision order is the configured order; measurement collection is separate | Accepted |
+| [F15](#adr-f15) | Protect main with required checks; no index publishing yet | Accepted |
 
 ---
 
@@ -429,6 +430,44 @@ without an ADR.
 
 ---
 
+## ADR-F15
+### Protect main with required checks; no index publishing yet
+
+**Status:** Accepted · **Date:** 2026-12-15 (maintainer decisions)
+
+**Context.** §21 deliberately kept branch protection off: the stored
+credential's admin scope was unknown and the PR flow had not started.
+Both premises expired — 19 PRs merged by December 15, every one with
+CI evidence and a recorded founder exception to m.2 (solo maintainer;
+the producer≠approver rule will bind when a second maintainer joins).
+Separately, v0.3.0 shipped as a GitHub Release only; the PyPI project
+was never created and trusted-publishing (OIDC) environment setup was
+never done, so index publishing has no safe path today.
+
+**Decision.** `main` is protected: pull requests are required in
+effect, with strict required status checks — `tests (3.11)`,
+`tests (3.12)`, `tests (3.13)`, `installed-smoke` — and no required
+review (solo deadlock). `enforce_admins` is off (maintainer emergency
+bypass), force pushes and deletions are disabled. Package-index
+publishing is deferred: GitHub Releases are the sole distribution
+channel until the maintainer completes PyPI trusted-publishing setup
+and revisits this ADR. Re-evaluate both halves when a second
+maintainer joins (add review requirement, enforce admins).
+
+**Consequences.**
+- (+) Direct pushes to main are blocked by the platform, not by
+  convention; a red matrix can no longer merge.
+- (+) Release integrity: tags cut from a protected, green main.
+- (−) Strict mode requires branches to be up to date before merging;
+  the admin bypass remains a trust-based hole until a second
+  maintainer enforces it.
+
+**Rejected.** Review-required protection now (solo deadlock);
+keeping no protection (contradicts the established PR flow);
+publishing to an index before trusted-publishing setup exists.
+
+---
+
 ## Decision log
 
 | Date | Event |
@@ -437,6 +476,7 @@ without an ADR.
 | 2026-11-17 | F13 accepted — project identity: KOVAN / kovan-fabrika |
 | 2026-11-18 | F13 revision note — README.en.md was folded into README.md; the English framing lives in README.md |
 | 2026-12-15 | F14 accepted — gate decision order = gates.yaml order (docs reconciled, no semantic change); decision vs measurement collection distinguished |
+| 2026-12-15 | F15 accepted — main protected by required checks (no review requirement solo); index publishing deferred |
 | — | F07 is counted "partial" until Airlock's T1 model is measured |
 | — | F09's price table will be updated monthly |
 | — | F12 will be revisited on the first real task (v0.2) |
