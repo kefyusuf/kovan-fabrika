@@ -1068,3 +1068,7 @@ PR → green CI → merge flow used throughout this log is enforced by
 GitHub rather than convention. The admin bypass and the solo
 m.2 exception remain recorded risks until a second maintainer
 joins (ADR-F15 re-evaluation trigger).
+
+**PR flow:** branch `docs/pilot-6-decisions` → PR #20, itself merged
+under the new protection rule. CI green including installed-smoke —
+run 49545873753.
