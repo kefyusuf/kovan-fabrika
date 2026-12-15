@@ -115,6 +115,9 @@ class ReleaseWorkflowTest(unittest.TestCase):
         self.assertIn("sbom.py", text)
         self.assertIn("attest-build-provenance", text)
         self.assertIn("gh release create", text)
+        release_steps = data["jobs"]["release"]["steps"]
+        create = next(s for s in release_steps if "gh release create" in s.get("run", ""))
+        self.assertEqual(create["env"]["GH_REPO"], "${{ github.repository }}")
         self.assertNotIn("pypi-publish", text)  # no publishing in this slice
         self.assertEqual(data.get("permissions", {}).get("contents"), "read")
 
