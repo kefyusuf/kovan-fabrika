@@ -6,6 +6,14 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 ## [Unreleased]
 
 ### Changed
+- **SBOM from lockfile (issue #9 slice 2):** `sbom.py` now takes
+  versions from `requirements.lock` first (then `requirements.txt`,
+  then `pyproject.toml` pins, then the environment), names packages
+  by distribution with `pkg:pypi/...` external references, and
+  `kovan run` emits `sbom.json` into every run directory (dry mode:
+  this package's own tree) — as the README already claimed. Format
+  stays SPDX 2.3 only; CycloneDX is deferred until a consumer needs
+  it (decision recorded in the `sbom.py` docstring).
 - **Hashed dependency locks (issue #9 slice 1):** `requirements.lock`
   (runtime, compiled from `pyproject.toml`) and
   `requirements-ci.lock` (CI tools, from `requirements-ci.in`) pin

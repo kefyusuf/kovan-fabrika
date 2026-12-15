@@ -25,7 +25,7 @@ Full setup and the fresh-clone note: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 | Document | Content |
 |---|---|
-| [fabrika/SYSTEM.md](fabrika/SYSTEM.md) | v2 system definition: 3 lines, component table, 195 tests |
+| [fabrika/SYSTEM.md](fabrika/SYSTEM.md) | v2 system definition: 3 lines, component table, 198 tests |
 | [fabrika/README.md](fabrika/README.md) | The 6 principles (İ1–İ6), file map, setup |
 | [fabrika/ADR.md](fabrika/ADR.md) | Architecture decision records (F01–F14) |
 | [fabrika/EVIDENCE-UPDATE.md](fabrika/EVIDENCE-UPDATE.md) | Evidence log (§1–§21) |
