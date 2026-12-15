@@ -1072,3 +1072,25 @@ joins (ADR-F15 re-evaluation trigger).
 **PR flow:** branch `docs/pilot-6-decisions` → PR #20, itself merged
 under the new protection rule. CI green including installed-smoke —
 run 49545873753.
+
+---
+
+## 37. queue_build on resources resolution (follow-up to §33 · December 15, 2026)
+
+**Finding:** §33 moved retro/mutation/simulation/eval_run onto
+`resources` but left `queue_build` — the same pattern — on
+source-layout defaults (`BURASI/skills`, `BURASI/runs`,
+`BURASI` as output directory).
+
+**Fix:** skills resolve via `find_resource("skills")`;
+`--runs/--shift-runs/--out` default under the working directory.
+Checkout behavior unchanged.
+
+**TDD evidence:** two behavioral tests, red first — a
+`$KOVAN_HOME/skills` tree with two proposed skills must be counted
+(`aday=2`; the module tree's single active skill would also have
+suppressed the proposal, so the count is the discriminating signal),
+and default outputs must land in the cwd. Full suite Ran 215 tests
+OK; ruff/mypy clean. With this, every tool in `loop/` resolves
+resources the same way; no BURASI-anchored defaults remain outside
+fixture/demo paths.
