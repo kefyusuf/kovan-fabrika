@@ -1136,3 +1136,8 @@ numbers, bounds, missing-file skip), CRLF-file + zero-context apply
 test, eval-reset regression test — each red first. Full suite Ran
 219 tests OK; ruff/mypy clean; live acceptance (smoke-4) and clean
 repo after rejection (smoke-5) both observed end to end.
+
+**PR flow:** branch `fix/live-prompt-context` → PR #22. CI green
+including installed-smoke and the coverage gate — run 49555606861.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
