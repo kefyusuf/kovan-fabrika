@@ -1277,3 +1277,7 @@ download — wheel sha256 `4547a04e…`, sdist `479f7378…`, sbom
 `c2678f31…`, all matching `SHA256SUMS`; SBOM lists kovan-fabrika
 0.3.1 + pyyaml 6.0.5; `gh attestation verify` exits 0 (SLSA Build
 L2). Published: https://github.com/kefyusuf/kovan-fabrika/releases/tag/v0.3.1
+
+**PR flow:** branch `docs/release-evidence-v031` → PR #29. CI green
+including installed-smoke — run 49603209074. Merged under branch
+protection (ADR-F15) with the maintainer's merge-on-green decision.
