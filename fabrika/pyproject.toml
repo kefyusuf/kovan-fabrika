@@ -95,8 +95,8 @@ ignore_missing_imports = true
 # Coverage baseline (PILOT-5). CI runs coverage from fabrika/loop
 # with --rcfile=../pyproject.toml; measured product total was 86% at
 # adoption, 89% after the live-path tests, 90% after error-path
-# tests and 92% after skill lifecycle tests — fail_under is the
-# ratchet floor (currently 90), not a target.
+# tests, 92% after skill lifecycle tests and 92% after eval error
+# paths — fail_under is the ratchet floor (currently 91), not a target.
 [tool.coverage.run]
 source = ["."]
 omit = [
@@ -117,5 +117,5 @@ omit = [
 ]
 
 [tool.coverage.report]
-fail_under = 90
+fail_under = 91
 show_missing = true

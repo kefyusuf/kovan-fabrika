@@ -6,6 +6,10 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 ## [Unreleased]
 
 ### Added
+- **eval_run error-path tests:** invalid repo, empty set, runner
+  timeout, missing/malformed runner output and CLI exit codes are
+  now covered (eval_run 69% → 98%); product total stays 92% and the
+  coverage floor ratchets 90 → 91.
 - **Skill lifecycle tests:** activation criteria (failing skill test,
   missing skill, approval write-back, missing-field insertion) and
   the `skill` CLI (list/activate/report) are now covered; skill.py
