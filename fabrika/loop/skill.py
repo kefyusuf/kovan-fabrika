@@ -55,7 +55,16 @@ def test_zayiflatma_tespiti(diff: str) -> dict:
     for satir in satirlar:
         if satir.startswith("diff --git") or satir.startswith("--- "):
             yol = satir.split(" b/")[-1] if " b/" in satir else satir
-            hedef_test = "tests" in yol
+            # New files carry '--- /dev/null', which must not reset the
+            # target detected from the 'diff --git' line (live-path bug).
+            if "/dev/null" not in yol:
+                hedef_test = "tests" in yol
+        elif satir.startswith("+++ "):
+            yol = satir[4:].strip()
+            if yol.startswith("b/"):
+                yol = yol[2:]
+            if yol != "/dev/null":
+                hedef_test = "tests" in yol
         if satir.startswith("deleted file mode") and hedef_test:
             silindi = True
         if not hedef_test:

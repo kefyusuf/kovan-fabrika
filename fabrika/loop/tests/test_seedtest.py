@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
+import json
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import seedtest
 from seedtest import Fault, Gate, default_faults, default_gates, run
 
 
@@ -80,6 +84,35 @@ class SummaryTest(unittest.TestCase):
             {"toplam", "yakalanan", "yakalama_orani", "kacan", "kapi_basina", "tekrar_kapsam"},
         )
         self.assertEqual(summary["kacan"], [])
+
+
+class MainTest(unittest.TestCase):
+    def test_compare_ozetleri(self):
+        result = seedtest.compare(
+            seedtest.default_faults(), {"tam": seedtest.default_gates()}
+        )
+        self.assertEqual(result["tam"]["yakalama_orani"], 1.0)
+
+    def test_main_json_tum_setleri_raporlar(self):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            kod = seedtest.main(["--json"])
+        self.assertEqual(kod, 0)
+        data = json.loads(buf.getvalue())
+        self.assertEqual(
+            set(data), {"tam", "testsiz", "incelemesiz", "policy_siz", "sadece_deterministik"}
+        )
+        self.assertEqual(data["tam"]["yakalama_orani"], 1.0)
+        self.assertLess(data["testsiz"]["yakalama_orani"], 1.0)
+
+    def test_main_metin_raporu_bolumleri_icerir(self):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            kod = seedtest.main([])
+        self.assertEqual(kod, 0)
+        out = buf.getvalue()
+        self.assertIn("Kapi seti", out)
+        self.assertIn("Kapi basina yakalama", out)
 
 
 if __name__ == "__main__":

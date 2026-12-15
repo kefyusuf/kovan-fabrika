@@ -6,6 +6,14 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 ## [Unreleased]
 
 ### Added
+- **Error-path and seedtest coverage:** `_DogrulayanAdapter`
+  fail-closed paths (adapter error, reviewer error, eval findings,
+  skill weakening scan) and `seedtest.main`/`compare` are now unit
+  tested; kovan.py 93% → 96%, seedtest 67% → 99%, product total
+  89% → 90%, coverage floor ratcheted 87 → 88. The skill scan test
+  also exposed and fixed a detector bug: new test files
+  (`--- /dev/null`) reset target detection, hiding weak assertions
+  in newly added test files.
 - **Live-path CLI tests:** `kovan run --adapter http` is now covered
   end to end with stub model/reviewer endpoints (real test command,
   provenance, 90-case eval, escalated review gate, diff artifact,
