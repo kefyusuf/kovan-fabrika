@@ -792,3 +792,8 @@ lock hash-checked (ruff 0.17.5 / mypy 2.4.1 verified); discovery Ran
 195 tests OK; ruff/mypy clean; `smoke_installed.py` PASS (its two-step
 install learned from pip's require-hashes mode rejecting the
 just-built wheel in the same command).
+
+**PR flow:** branch `fix/9-lockfiles` → PR #10. CI green on
+3.11/3.12/3.13 installing from the hashed CI lock, plus
+installed-smoke — run 49530614308. Merged under the maintainer's
+recorded merge-on-green decision.
