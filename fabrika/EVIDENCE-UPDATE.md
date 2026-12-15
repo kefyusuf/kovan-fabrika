@@ -822,3 +822,7 @@ environment, 2.0.0 lock beats requirements.txt 1.0.0) and a CLI test
 (run emits sbom.json with the lock version) were red before; after
 the fix discovery Ran 198 tests OK, ruff/mypy clean, and
 `sbom.py --repo fabrika` prints pyyaml 6.0.5 with its purl.
+
+**PR flow:** branch `fix/9-sbom-lockfile` → PR #11. CI green
+including installed-smoke — run 49531804065. Merged under the
+maintainer's recorded merge-on-green decision.
