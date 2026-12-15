@@ -1305,6 +1305,43 @@ deterministic adapter engineering, then rerun week 1. Live GPK so
 far (post-fix smokes): 2 accepted of 3 single-task runs (§38–39);
 week-1 multi-task acceptance: 0 of 1 chain completed.
 
+---
+
+## 46. Live adapter robustness: timeout, hunk recount, fail-closed errors · December 16, 2026
+
+**Fixes (each diagnosed from live runs, TDD):**
+
+- `--model-timeout` (and `model_timeout` user.yaml key) drives both
+  producer and reviewer HTTP timeouts — local models routinely
+  exceed the old hardcoded 60 s.
+- `adapter_http.recount_hunks` recomputes hunk counts from the diff
+  body (models miscount them; git apply rejects the result) and
+  normalizes blank context lines to proper space-prefixed form.
+  Verified against the persisted run-2 diff: counts corrected, and
+  isolated application still failed on a missing blank context line
+  in the model output — a model error beyond header repair,
+  correctly rejected by the gates.
+- `Loop` converts adapter exceptions into fail-closed candidates
+  (`tests` signal absent) instead of crashing the run — the raw
+  HTTP adapter path previously propagated `AdapterError` through
+  the runner despite the documented contract.
+- `apply_patch` now tries plain apply before `--unidiff-zero`
+  (context search tolerates wrong start lines; zero-context diffs
+  use the fallback).
+
+**Live week-1 run 3** (`--model-timeout 300`, fresh clone): no
+timeouts; LIVEW1-1 accepted on attempt 2 with policy/tests/
+provenance/review/eval all OK; LIVEW1-2 rejected on both attempts;
+LIVEW1-3 correctly never proposed; clone clean; both diffs
+persisted. Post-fix live record across attempts: single-task
+smokes 2 accepted of 3 runs (§38–39), week-1 chain 1 of 3 tasks
+accepted. Full suite Ran 248 tests OK; ruff/mypy clean.
+
+**PR flow:** branch `fix/live-timeout-recount` → PR #31. CI green
+including installed-smoke and the coverage gate — run 49665753168.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
+
 **PR flow:** branch `pilot/live-week1` → PR #30. CI green
 including installed-smoke and the coverage gate — run 49661717855.
 Merged under branch protection (ADR-F15) with the maintainer's

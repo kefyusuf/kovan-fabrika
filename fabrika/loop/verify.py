@@ -83,12 +83,19 @@ def apply_patch(repo: Path, diff: str) -> tuple[bool, str]:
         payload = diff.replace("\r\n", "\n").encode("utf-8")
         fh.write(payload if payload.endswith(b"\n") else payload + b"\n")
         patch_file = fh.name
-    # --unidiff-zero: model diffs typically carry no context lines,
-    # which git apply otherwise refuses to anchor.
-    code, output = _git(repo, "apply", "--check", "--unidiff-zero", patch_file)
+    # Plain apply first (context search tolerates wrong start lines);
+    # --unidiff-zero fallback for zero-context model diffs, which
+    # plain apply refuses to anchor.
+    extra: list[str] = []
+    code, output = _git(repo, "apply", "--check", patch_file)
+    if code != 0:
+        code2, output2 = _git(repo, "apply", "--check", "--unidiff-zero", patch_file)
+        if code2 == 0:
+            extra = ["--unidiff-zero"]
+            code, output = code2, output2
     if code != 0:
         return False, f"uygulanamaz: {output[:300]}"
-    code, output = _git(repo, "apply", "--unidiff-zero", patch_file)
+    code, output = _git(repo, "apply", *extra, patch_file)
     return (code == 0), output[:300]
 
 

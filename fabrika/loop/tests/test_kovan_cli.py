@@ -559,6 +559,47 @@ class DogrulayanAdapterHataTest(unittest.TestCase):
             self.assertFalse(cand.signals["tests"])
             self.assertIn("beceri", cand.signals.get("tests_not", ""))
 
+    def test_model_timeout_flag_kapanir_ve_kosu_biter(self):
+        # A sleeping model endpoint with a 1s budget must fail closed
+        # quickly (rejected), not hang the run.
+        import time
+
+        class _Sleeping(BaseHTTPRequestHandler):
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length", 0))
+                self.rfile.read(length)
+                time.sleep(5)
+                body = json.dumps(
+                    {"choices": [{"message": {"content": "{}"}}]}
+                ).encode()
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *a):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), _Sleeping)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                key = Path(tmp) / "anahtar.txt"
+                key.write_text("stub\n", encoding="utf-8")
+                kod, _ = calistir(
+                    "run", "--adapter", "http",
+                    "--base-url", f"http://127.0.0.1:{server.server_address[1]}",
+                    "--model", "yavas-model", "--key-file", str(key),
+                    "--model-timeout", "1",
+                    "--backlog", str(BACKLOG), "--out", tmp, "--run-id", "slow1",
+                )
+                self.assertEqual(kod, 0)
+                ozet = json.loads(
+                    (Path(tmp) / "slow1" / "ozet.json").read_text(encoding="utf-8")
+                )
+                self.assertEqual(ozet["accepted"], 0)
+        finally:
+            server.shutdown()
+
     def test_incelemeci_anahtari_yoksa_kapanir(self):
         with tempfile.TemporaryDirectory() as tmp:
             key = Path(tmp) / "anahtar.txt"
