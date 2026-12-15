@@ -993,3 +993,23 @@ source-layout defaults for now (same pattern, next pilot item).
 **PR flow:** branch `fix/pilot-3-diagnostic-resources` → PR #17. CI
 green including installed-smoke — run 49540081579. Merged under the
 maintainer's recorded merge-on-green decision.
+
+---
+
+## 34. Mypy scope completed to the full test suite (PILOT-4 · December 15, 2026)
+
+**Measurement first:** running mypy over an explicit list of all 23
+test files reported exactly **1 error** (a helper in
+`test_simulation.py` annotated `-> dict` while returning a tuple) —
+the expected typing debt did not exist at default strictness
+because the suite is deliberately loosely annotated.
+
+**Decision:** complete PILOT-4 in one step instead of the planned
+two-step widening. `tests/` removed from the `[tool.mypy]` exclude
+(fixture/sample trees remain excluded); an inventory test pins that
+no exclude pattern covers the suite while fixtures stay excluded.
+
+**TDD evidence:** the scope test was red on the old exclude; after
+the change CI's `mypy .` checks 46 source files (21 product/tool
+modules + test suite) cleanly, discovery Ran 211 tests OK, ruff
+clean. The one annotation fix is behavior-free.
