@@ -1237,3 +1237,8 @@ activation-failure return inside `aktiflestir`, the unreachable
 final CLI return, and the `__main__` guard line); product total
 90% → 92% (2,507 statements); `fail_under` ratcheted 88 → 90.
 Full suite Ran 236 tests OK; ruff/mypy clean (46 files).
+
+**PR flow:** branch `fix/skill-lifecycle-tests` → PR #26. CI green
+including installed-smoke and the coverage gate at 90 on
+3.11/3.12/3.13 — run 49581030854. Merged under branch protection
+(ADR-F15) with the maintainer's merge-on-green decision.
