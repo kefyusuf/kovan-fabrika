@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import difflib
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -55,6 +57,23 @@ class EvalRunTest(unittest.TestCase):
 
     def tearDown(self):
         self._t.cleanup()
+
+    def test_runner_comes_from_kovan_home(self):
+        # PILOT-3: the eval runner script resolves via resources, so a
+        # $KOVAN_HOME copy must be the one executed.
+        home = Path(self._t.name) / "home"
+        runner_dir = home / "eval_set"
+        runner_dir.mkdir(parents=True)
+        (runner_dir / "runner.py").write_text(
+            "from pathlib import Path\n"
+            "Path('runner-marker.txt').write_text('ran', encoding='utf-8')\n"
+            "print('KOSONUC={\"gecen\": 0, \"toplam\": 90, \"hatalar\": [\"sentinel\"]}')\n",
+            encoding="utf-8",
+        )
+        with mock.patch.dict(os.environ, {"KOVAN_HOME": str(home)}):
+            s = run_eval(self.REPO, SET)
+        self.assertEqual(s["skor"], 0.0)
+        self.assertTrue((self.REPO / "runner-marker.txt").exists())
 
     def test_baseline_full_score(self):
         s = run_eval(self.REPO, SET)

@@ -276,7 +276,7 @@ def ana(argv: list[str] | None = None) -> int:
     parser.add_argument("--days", type=int, default=5)
     parser.add_argument("--hours", type=float, default=3.0)
     parser.add_argument("--seed", type=int, default=7)
-    parser.add_argument("--out", default=str(BURASI / "simulasyon-runs"))
+    parser.add_argument("--out", default=str(Path.cwd() / "simulasyon-runs"))
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
 

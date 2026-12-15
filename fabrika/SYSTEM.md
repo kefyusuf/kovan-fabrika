@@ -95,7 +95,7 @@ would, the line stops and writes a report.
 | 13 | **Eval set template** | `loop/eval_set/TEMPLATE.md` | Rules for public users to build their own frozen set | Published |
 | 15 | **Queue producer** | `loop/queue_build.py` | Evidence-based task proposals: repeated lesson, breakage scenario, saturation → backlog-proposals (awaits human approval) | **Running**, 5 tests |
 
-**Total:** 205 tests passing, counted mechanically at this revision (adapter_http 5 + capacity 23 + ci_inventory 12 + compliance 18 + console 3 + drill 3 + durum 3 + eval_run 4 + kovan_cli 19 + mutation 4 + pilot 2 + queue_build 5 + resources 4 + retro 14 + reviewer 4 + runner 27 + sbom 10 + seedtest 9 + shift 11 + simulation 5 + skill 7 + verify 8 + tests_kapisi 5).
+**Total:** 210 tests passing, counted mechanically at this revision (adapter_http 5 + capacity 23 + ci_inventory 12 + compliance 18 + console 3 + drill 3 + durum 3 + eval_run 5 + kovan_cli 19 + mutation 5 + pilot 2 + queue_build 5 + resources 4 + retro 16 + reviewer 4 + runner 27 + sbom 10 + seedtest 9 + shift 11 + simulation 6 + skill 7 + verify 8 + tests_kapisi 5).
 
 ---
 
@@ -279,7 +279,7 @@ python tests\test_runner.py   # 23 tests
 python tests\test_kovan_cli.py # 13 tests
 ```
 
-205 tests; none of them mandatorily calls a model. The system's skeleton is
+210 tests; none of them mandatorily calls a model. The system's skeleton is
 verified independently of the model.
 
 **Night line note:** `shift.py` produces three artifacts: a sourced note

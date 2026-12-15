@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -27,6 +28,23 @@ class SimulasyonTest(unittest.TestCase):
             )
         self.assertEqual(kod, 0)
         return json.loads((sim / "simulasyon-ozeti.json").read_text(encoding="utf-8")), sim
+
+    def test_varsayilan_cikti_calisma_dizinine_yazilir(self):
+        # PILOT-3: --out defaults under the working directory, never
+        # inside the module directory.
+        with tempfile.TemporaryDirectory() as tmp:
+            is_dizini = Path(tmp) / "work"
+            is_dizini.mkdir()
+            old_cwd = Path.cwd()
+            os.chdir(is_dizini)
+            try:
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    kod = simulation.ana(["--days", "1", "--seed", "1"])
+            finally:
+                os.chdir(old_cwd)
+            self.assertEqual(kod, 0)
+            self.assertTrue((is_dizini / "simulasyon-runs" / "simulasyon-raporu.md").exists())
 
     def test_3_gun_artefakt_uretir(self):
         with tempfile.TemporaryDirectory() as tmp:
