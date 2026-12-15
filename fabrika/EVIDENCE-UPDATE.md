@@ -919,3 +919,7 @@ ledgers, full suite green (202 tests) ✓; (4) live-pilot go decision
 still pending with the maintainer (BYOK key + real diffs). Next
 real work items are the pilot backlog itself, in order, starting
 with the human decisions.
+
+**PR flow:** branch `fix/pilot-week0` → PR #15. CI green
+including installed-smoke — run 49536734877. Merged under the
+maintainer's recorded merge-on-green decision.
