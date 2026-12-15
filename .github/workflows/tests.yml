@@ -31,9 +31,12 @@ jobs:
       - name: Types (mypy)
         working-directory: fabrika/loop
         run: python -m mypy --config-file ../pyproject.toml .
-      - name: Unit tests (discovery, no model calls)
+      - name: Unit tests under coverage (discovery, no model calls)
         working-directory: fabrika/loop
-        run: python -m unittest discover -s tests -t .
+        run: python -m coverage run --rcfile=../pyproject.toml -m unittest discover -s tests -t .
+      - name: Coverage gate (baseline floor in pyproject)
+        working-directory: fabrika/loop
+        run: python -m coverage report --rcfile=../pyproject.toml
       - name: Weekly retro generator (smoke)
         working-directory: fabrika/loop
         run: python retro.py --runs runs --out reports --json > /dev/null

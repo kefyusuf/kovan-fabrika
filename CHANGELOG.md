@@ -6,6 +6,11 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 ## [Unreleased]
 
 ### Added
+- **Coverage baseline gate (PILOT-5):** CI runs the suite under
+  coverage (pinned in `requirements-ci.lock`) and fails below
+  `fail_under = 85` for the product modules (measured 86% at
+  adoption; tests/fixtures omitted). Ratchet the floor as coverage
+  grows; per-file lows today are seedtest/eval_run/skill/kovan-live.
 - **Mypy scope covers the test suite (PILOT-4):** the
   `[tool.mypy]` exclude no longer covers `tests/` (fixture trees
   still excluded); measured cost of the full suite was a single

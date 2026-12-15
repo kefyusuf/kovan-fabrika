@@ -131,6 +131,22 @@ class ReleaseWorkflowTest(unittest.TestCase):
         self.assertEqual(match.group(1), version)
 
 
+class CoverageGateTest(unittest.TestCase):
+    def test_workflow_runs_coverage_gate_with_configured_floor(self):
+        text = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("coverage run", text)
+        self.assertIn("coverage report", text)
+        with PYPROJECT.open("rb") as fh:
+            report_cfg = tomllib.load(fh)["tool"]["coverage"]["report"]
+        self.assertGreaterEqual(int(report_cfg["fail_under"]), 85)
+
+    def test_ci_lock_pins_coverage_runtime_lock_does_not(self):
+        ci = (ROOT / "fabrika" / "requirements-ci.lock").read_text(encoding="utf-8")
+        runtime = (ROOT / "fabrika" / "requirements.lock").read_text(encoding="utf-8")
+        self.assertRegex(ci, r"(?m)^coverage==7\.18\.0")
+        self.assertNotRegex(runtime, r"(?m)^coverage==")
+
+
 class MypyScopeTest(unittest.TestCase):
     def test_mypy_scope_includes_the_test_suite(self):
         with PYPROJECT.open("rb") as fh:
