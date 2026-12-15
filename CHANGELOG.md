@@ -5,6 +5,16 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 
 ## [Unreleased]
 
+### Changed
+- **CI test inventory (issue #2 slice 1):** the workflow no longer
+  enumerates test files by hand; it runs `python -m unittest discover`
+  on a Python 3.11–3.13 matrix matching the declared support range.
+  `tests/skills/` gained an `__init__.py` so discovery no longer
+  silently skips the gate test there, and a new inventory test pins
+  the contract: discovery must cover every test file and match the
+  SYSTEM.md total (185 at this revision; two `def test_` strings in
+  test_verify fixtures are not runner tests).
+
 ### Fixed
 - **Capacity lifecycle (issue #1):** a dependent task whose prerequisite was
   delivered in an earlier run is now admitted and runnable instead of being

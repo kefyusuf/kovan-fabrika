@@ -636,3 +636,35 @@ CI on the PR head (4405638) succeeded — run 49496899131, all 20 test
 files + retro smoke + log integrity + S1 drill green on a fresh Linux
 clone. Merged under the maintainer's recorded merge-on-green decision
 (see the PR body's m.2 note).
+
+---
+
+## 23. CI test inventory: discovery + Python matrix (issue #2 slice 1 · December 15, 2026)
+
+**Finding:** CI enumerated 20 test files by hand, so a new test file
+could silently never run; it also exercised only Python 3.12 although
+the package declares >=3.11 with 3.11–3.13 classifiers. Worse, plain
+discovery (the command the test files themselves recommend) found
+only 176 tests: `tests/skills/` had no `__init__.py`, so its 5 gate
+tests were invisible to discovery, and two `def test_` lines in
+test_verify are fixture strings, not runner tests. The honest
+mechanical count was therefore neither 167 (stale) nor 183 (grep).
+
+**Fix (TDD):** a new inventory test pins the contract first — workflow
+must use `unittest discover`, matrix must equal the declared
+3.11/3.12/3.13, workflow must not enumerate test files, and discovery
+must cover every test file and match the SYSTEM.md total. Red: 4/4
+failing on the old workflow. Green: `tests/skills/__init__.py` added,
+workflow switched to discovery over the matrix, totals corrected to
+the discovered 185 (21 test files). Local evidence: `python -m
+unittest discover -s tests -t .` — Ran 185 tests, OK; retro smoke,
+log-integrity and the S1 drill exit 0; ruff clean on the new files.
+
+**Scope:** this closes the discovery/matrix/count items of issue #2.
+Still open under #2: the installed-distribution decision and clean-
+environment qualification, gate-order documentation reconciliation
+(with an ADR if semantics change), and ruff/mypy baseline wiring.
+
+**PR flow:** branch `fix/2-ci-discovery-matrix` → PR #5. CI succeeded
+on all three matrix versions (3.11 / 3.12 / 3.13) — run 49519800451.
+Merged under the maintainer's recorded merge-on-green decision.
