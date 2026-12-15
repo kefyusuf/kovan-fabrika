@@ -76,14 +76,14 @@ extend-exclude = [
 select = ["E", "F", "I", "UP", "SIM", "RUF"]
 ignore = ["E501", "RUF001", "RUF002", "RUF003"]
 
-# Type baseline (issue #2 slice 2). CI runs
+# Type baseline (issue #2 slice 2; scope completed PILOT-4). CI runs
 # `mypy --config-file ../pyproject.toml .` from fabrika/loop; the
-# gate covers the loop modules. Tests and fixture/sample trees are
-# excluded for now (typing the suite is follow-up work).
+# gate covers the loop modules and the test suite. Only fixture/
+# sample trees are excluded.
 [tool.mypy]
 python_version = "3.11"
 exclude = [
-    "^(loop/)?(ornek-repo|eval_set|tests|runs|vardiya-runs|simulasyon-runs|reports|state)/",
+    "^(loop/)?(ornek-repo|eval_set|runs|vardiya-runs|simulasyon-runs|reports|state)/",
 ]
 
 # PyYAML ships no inline types and types-PyYAML is not a dependency;
