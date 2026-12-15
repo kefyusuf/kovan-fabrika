@@ -91,3 +91,29 @@ exclude = [
 [[tool.mypy.overrides]]
 module = "yaml"
 ignore_missing_imports = true
+
+# Coverage baseline (PILOT-5). CI runs coverage from fabrika/loop
+# with --rcfile=../pyproject.toml; measured product total at
+# adoption was 86% — fail_under is the ratchet floor, not a target.
+[tool.coverage.run]
+source = ["."]
+omit = [
+    "tests/*",
+    "*/tests/*",
+    "ornek-repo/*",
+    "*/ornek-repo/*",
+    "eval_set/*",
+    "*/eval_set/*",
+    "runs/*",
+    "vardiya-runs/*",
+    "simulasyon-runs/*",
+    "reports/*",
+    "state/*",
+    "smoke_installed.py",
+    "*demo.py",
+    "*/__pycache__/*",
+]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true

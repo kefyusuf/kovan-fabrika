@@ -6,3 +6,4 @@ ruff==0.17.5
 mypy==2.4.1
 build==1.6.1
 setuptools==84.2.1
+coverage==7.18.0

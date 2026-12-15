@@ -1017,3 +1017,30 @@ clean. The one annotation fix is behavior-free.
 **PR flow:** branch `fix/pilot-4-mypy-tests-scope` → PR #18. CI
 green including installed-smoke — run 49541504773. Merged under the
 maintainer's recorded merge-on-green decision.
+
+---
+
+## 35. Coverage baseline gate (PILOT-5 · December 15, 2026)
+
+**Measurement first:** full suite under coverage measured 91% over
+all files and **86% over product modules** (2,437 statements,
+349 missed; tests/fixtures omitted). Per-file lows: seedtest 67%,
+eval_run 71%, skill 75%, kovan 77% (its live-adapter wiring is
+deliberately unexercised by dry tests).
+
+**Fix:** CI now runs the suite via `coverage run --rcfile` and a
+second `coverage report` step fails below `fail_under = 85` in
+`[tool.coverage.report]` — a ratchet floor one point under the
+measured baseline, to be raised as coverage grows. `coverage==7.18.0`
+pinned in `requirements-ci.lock`. The first local gate run caught
+`demo.py` (56 statements, a demo driver no test imports) dragging
+the total to 84%; it is omitted alongside `smoke_installed.py` as a
+manual driver, not a library module. Workflow edit approved by the
+maintainer (PILOT-5 is C3 because `.github/workflows/` is a
+forbidden path for autonomous changes). Verified locally with the
+exact CI commands: 213 tests OK, report TOTAL 86%, rc 0.
+
+**PR flow:** branch `fix/pilot-5-coverage-gate` → PR #19. CI green
+including the coverage gate on 3.11/3.12/3.13 and installed-smoke —
+run 49544881277. Merged under the maintainer's recorded merge-on-green
+decision (workflow edit explicitly approved).
