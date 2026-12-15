@@ -1167,3 +1167,26 @@ Full suite Ran 221 tests OK; ruff/mypy clean.
 including installed-smoke and the coverage gate — run 49557826204.
 Merged under branch protection (ADR-F15) with the maintainer's
 merge-on-green decision.
+
+---
+
+## 40. Live-path CLI tests; coverage ratchet to 87 · December 15, 2026
+
+**Gap:** the live branch of `cmd_run` (adapter construction,
+reviewer escalation, `_DogrulayanAdapter` measurement wiring) had
+no unit coverage — `kovan.py` sat at 77% with lines 355–388
+unexecuted, exercised only by manual live smokes (§38).
+
+**Fix:** CLI-level tests against stub model/reviewer HTTP servers
+(no network): a cloned sample repo is measured for real — test
+command, provenance, 90-case eval, escalated blocking review gate —
+asserting acceptance with all five signals OK, the diff artifact
+persisted, and the target repo clean afterwards; plus the keyless
+fail-closed path (exit 2 before any run). These are characterization
+tests over already-working code (they passed on first run), locking
+the live path against regression.
+
+**Measured effect:** `kovan.py` 77% → 93% statements; product total
+86% → 89% (2,500 statements). Coverage floor ratcheted
+`fail_under` 85 → 87 in `pyproject.toml`. Full suite Ran 223 tests
+OK under coverage; ruff/mypy clean (46 files).
