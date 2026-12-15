@@ -1415,3 +1415,8 @@ fail-closed, with the clone left clean. Week-1 live record:
 1 of 3 chained tasks accepted (LIVEW1-1, §47 run 3); LIVEW1-3
 remains unreached because its prerequisites were never accepted
 in accumulation.
+
+**PR flow:** branch `pilot/live-week1-run4` → PR #33. CI green
+including installed-smoke and the coverage gate — run 49672371974.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
