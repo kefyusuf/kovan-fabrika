@@ -1604,3 +1604,8 @@ end live; the ceiling is the local models' diff fidelity on
 multi-feature accumulated files. Week-3 levers, in order: cloud
 producer (BYOK decision), stronger local coder model, or
 single-function tasks with smaller context surfaces.
+
+**PR flow:** branch `docs/week2-closeout` → PR #40. CI green
+including installed-smoke and the coverage gate — run 49717776974.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
