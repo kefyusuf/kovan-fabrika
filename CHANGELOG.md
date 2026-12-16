@@ -7,6 +7,15 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 
 ## [0.3.1] — 2026-12-15
 
+### Fixed
+- **Compliance local-module false positive:** the provenance gate
+  treated repo-local imports (e.g. extending a test file's
+  `from sicaklik import ...` line) as foreign third-party imports
+  and rejected otherwise-clean diffs. Local module roots derived
+  from the target repo are now excluded from the foreign check —
+  found via the cloud week-1 rerun, after which LIVEW1-3 was
+  accepted on the first attempt.
+
 ### Added
 - **Gate signal notes persisted in the ledger:** failing gate
   details now carry the producing layer's note (apply errors,

@@ -261,6 +261,33 @@ def scan_copy_blocks(repo: Path, diff: str) -> list[dict]:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+_YEREL_ATLANANLAR = {
+    ".git",
+    "__pycache__",
+    ".venv",
+    "venv",
+    "node_modules",
+    "target",
+    "runs",
+    "vardiya-runs",
+    ".secrets",
+}
+
+
+def _yerel_moduller(repo: Path | None) -> set[str]:
+    """Import roots that belong to the repo itself (never 'foreign')."""
+    if repo is None:
+        return set()
+    kokler: set[str] = set()
+    for path in repo.rglob("*.py"):
+        if any(part in _YEREL_ATLANANLAR for part in path.parts):
+            continue
+        kokler.add(path.stem)
+        if (path.parent / "__init__.py").exists():
+            kokler.add(path.parent.name)
+    return kokler
+
+
 def signal(diff: str, allowlist_file: str | Path | None = None, repo: Path | None = None) -> dict:
     duplicated = duplicate_functions(repo, diff) if repo is not None else []
     copy_blocks = scan_copy_blocks(repo, diff) if repo is not None else []
@@ -293,7 +320,12 @@ def signal(diff: str, allowlist_file: str | Path | None = None, repo: Path | Non
         result: dict[str, Any] = {"provenance": True, "not": "yeni import yok", "paketler": [], "yinelenen_fonksiyon": duplicated}
     else:
         allowlisted = read_allowlist(allowlist_file)
-        foreign = sorted(m for m in imports if m not in sys.stdlib_module_names and m not in allowlisted)
+        yerel = _yerel_moduller(repo)
+        foreign = sorted(
+            m
+            for m in imports
+            if m not in sys.stdlib_module_names and m not in allowlisted and m not in yerel
+        )
         if foreign:
             result = {
                 "provenance": False,

@@ -106,6 +106,22 @@ class SignalTest(unittest.TestCase):
     def test_empty_diff_free(self):
         self.assertTrue(signal("")["provenance"])
 
+    def test_local_module_import_is_not_foreign(self):
+        # Cloud week-1 diagnosis: a diff extending a local module's
+        # import line was rejected as a foreign third-party import.
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            repo.mkdir()
+            (repo / "sicaklik.py").write_text("def f():\n    return 1\n", encoding="utf-8")
+            diff = (
+                "--- a/tests/test_sicaklik.py\n+++ b/tests/test_sicaklik.py\n"
+                "@@ -1,1 +1,1 @@\n"
+                "-from sicaklik import celsius_fahrenheit\n"
+                "+from sicaklik import celsius_fahrenheit, celsius_kelvin\n"
+            )
+            s = signal(diff, repo=repo)
+            self.assertTrue(s["provenance"], s["not"])
+
 
 class temp_text_file:
     """Küçük içerikli geçici dosya (with ile)."""
