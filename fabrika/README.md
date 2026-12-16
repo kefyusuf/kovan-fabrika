@@ -152,7 +152,7 @@ This is not an essay — it is a buildable project set:
 | [`QUALITY.md`](QUALITY.md) | Gates, eval harness, metric definitions, measurement discipline |
 | [`GOVERNANCE.md`](GOVERNANCE.md) | Security, compliance, cost, licensing, incident response |
 | [`ROADMAP.md`](ROADMAP.md) | 12-week plan, risk register, kill criteria |
-| [`ADR.md`](ADR.md) | Architecture decision records (F01–F13) |
+| [`ADR.md`](ADR.md) | Architecture decision records (F01–F15) |
 | [`RESEARCH.md`](RESEARCH.md) | Karpathy, Pocock, Superpowers, GSD, factories, self-improvement — sourced |
 | [`SELF-REVIEW.md`](SELF-REVIEW.md) | Self-audit: what was verified, what could not be, the three weakest assumptions |
 | [`loop/`](loop/) | The **running** loop core: constitution, goal, gates, roster, runner, tests |
@@ -163,7 +163,7 @@ This is not an essay — it is a buildable project set:
 
 ```powershell
 cd fabrika\loop
-python tests\test_runner.py     # 23 tests
+python tests\test_runner.py     # 29 tests
 python kovan.py plan            # acceptance list under capacity
 python kovan.py run             # end-to-end run + report
 python shift.py run            # night line: distillation + breakage + ADR draft
@@ -207,12 +207,12 @@ Behaviors the runner verifies — not claims, tests:
 | Concept and document set | Done | this repo |
 | Goal/gate/roster contracts | Done, machine-readable | `loop/*.yaml` |
 | Constitution (10 articles) | Done | `loop/constitution.md` |
-| Loop runner | Running | `runner.py`, **23 tests passing** |
+| Loop runner | Running | `runner.py`, **29 tests passing** |
 | Evidence ledger | Running | hash-chain verification, tamper test |
 | Skill distillation | Rule-level | 2-repetition threshold, `skills.proposed.jsonl` |
-| Real model connection | **None** | `Adapter` interface empty |
-| Real eval set | **None** | signals fixed in scenario |
-| Cost measurement | **None** | `cost_usd` representative |
+| Real model connection | Done | live adapter proven locally (Ollama) and stub-tested; see EVIDENCE §38–55 |
+| Real eval set | Done | frozen 90-case `sicaklik-v1`, blocking in the live profile |
+| Cost measurement | Partial | cost gate + egress log; provider tokens themselves are not metered locally |
 | 12-week plan | Plan exists, no evidence | `ROADMAP.md` |
 | Market/customer validation | **None** | concept stage |
 
