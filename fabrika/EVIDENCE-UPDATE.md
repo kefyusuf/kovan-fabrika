@@ -1807,3 +1807,16 @@ accepted: 3/3, 3/3 (cloud), 3/3 (cloud).
 including installed-smoke and the coverage gate — run 49806992415.
 Merged under branch protection (ADR-F15) with the maintainer's
 merge-on-green decision.
+
+---
+
+## 62. Release v0.3.3 · December 16, 2026
+
+Version bump PR #49 (0.3.2 → 0.3.3; CHANGELOG restructured so the
+week-3 live pilot record sits under `[0.3.3]`), then tag `v0.3.3`
+on the merge commit. Release run 49808697380 succeeded (build →
+attest → release): assets verified by download — wheel sha256
+`8e27f908…`, sdist `9fedac1c…`, sbom `3fe617f1…`, all matching
+`SHA256SUMS`; SBOM lists kovan-fabrika 0.3.3 + pyyaml 6.0.5;
+`gh attestation verify` exits 0 (SLSA Build L2).
+Published: https://github.com/kefyusuf/kovan-fabrika/releases/tag/v0.3.3
