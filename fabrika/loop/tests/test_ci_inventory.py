@@ -113,7 +113,16 @@ class ReleaseWorkflowTest(unittest.TestCase):
         text = path.read_text(encoding="utf-8")
         self.assertIn("python -m build", text)
         self.assertIn("sbom.py", text)
-        self.assertIn("attest-build-provenance", text)
+        # SLSA L3 (ADR-F16): isolated generic generator, SHA-pinned,
+        # fed by base64 subjects computed in the build job.
+        self.assertIn("generator_generic_slsa3", text)
+        self.assertIn("base64-subjects", text)
+        self.assertNotIn("attest-build-provenance", text)
+        self.assertEqual(
+            data["jobs"]["provenance"]["permissions"]["id-token"], "write"
+        )
+        self.assertIn("workflow_dispatch", trigger)
+        self.assertIn("refs/tags/", data["jobs"]["release"]["if"])
         self.assertIn("gh release create", text)
         release_steps = data["jobs"]["release"]["steps"]
         create = next(s for s in release_steps if "gh release create" in s.get("run", ""))
