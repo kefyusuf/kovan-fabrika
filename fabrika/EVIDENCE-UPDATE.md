@@ -1753,6 +1753,27 @@ merge-on-green decision.
 
 ---
 
+## 63. SLSA L3 evaluation (ADR-F16, proposed) · December 16, 2026
+
+**Current state:** releases v0.3.0–v0.3.3 carry Build L2
+provenance from `attest-build-provenance` (separate attest job;
+build job holds only `contents: read`), verified by
+`gh attestation verify` exit 0 on every published wheel. L2 does
+not isolate the signer from build steps.
+
+**Evaluation (ADR-F16, Proposed):** three options assessed —
+stay at L2 (explicit residual risk), adopt the
+`slsa-framework/slsa-github-generator` generic workflow
+(isolated reusable-workflow provenance over caller-supplied
+subject hashes; `id-token: write` + `actions: read` scoped to
+that job; our locked build job unchanged), or BYOB custom
+builder (rejected as disproportionate). Recommendation recorded
+in the ADR is option B in its own slice with a rehearsal tag,
+pending maintainer decision; no workflow was changed by this
+evaluation (§59–62 release evidence stands as-is).
+
+---
+
 ## 60. Live week-3 record: features pass, test-writing does not · December 16, 2026
 
 **Setup:** cloud producer (`deepseek-chat`), local reviewer,
