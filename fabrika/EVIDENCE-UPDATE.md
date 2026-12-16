@@ -1750,3 +1750,29 @@ Published: https://github.com/kefyusuf/kovan-fabrika/releases/tag/v0.3.2
 including installed-smoke and the coverage gate — run 49803363607.
 Merged under branch protection (ADR-F15) with the maintainer's
 merge-on-green decision.
+
+---
+
+## 60. Live week-3 record: features pass, test-writing does not · December 16, 2026
+
+**Setup:** cloud producer (`deepseek-chat`), local reviewer,
+accumulated clone base (week-1 + week-2 accepted diffs committed),
+feature-only backlog (`pilot-live-week3-backlog.yaml`): median
+helper → fahrenheit→kelvin → tests for the week-2 functions.
+
+**Results:** LIVEW3-1 (classification) and LIVEW3-2 (weighted
+average) accepted on attempt 1 each (10–15 s cloud calls; all
+blocking gates OK incl. eval 1.0). LIVEW3-3 (test-writing) was
+rejected in runs 9 and 10: both cloud attempts this week (plus two
+local-model runs in §51) added the kelvin tests but unpacked
+`sicaklik_araligi`'s dict return as a 3-tuple — a semantic error
+the real test run catches (`assertAlmostEqual` on string keys).
+Imports were updated correctly both times (the §51 prompt rule
+works); the return-shape assumption is the stable failure.
+Retries stopped after run 10 by the same rule as §51.
+
+**Week-3 tally:** 2 of 3 chained tasks accepted (both first-turn);
+completed file carries all five live acceptances to date
+(LIVEW1-1/2/3, LIVEW3-1/2) with `mode: live`. Accepted diffs were
+accumulated onto the pilot clone and committed between runs;
+every clone verified clean after each run.

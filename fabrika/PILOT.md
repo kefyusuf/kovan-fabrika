@@ -132,6 +132,23 @@ green. Local-vs-cloud week-2 record: 0/3 vs 3/3 first-turn —
 producer model choice, not pipeline mechanics, is the week-2
 limiter. Details in EVIDENCE-UPDATE §57.
 
+## Week 3 live (started 2026-12-16)
+
+Producer: cloud `deepseek-chat` (BYOK, §57 setup), reviewer local
+`qwen2.5:7b-instruct`. Backlog
+`loop/pilot-live-week3-backlog.yaml`: classification + weighted
+average features, then tests for the accumulated week-1/2
+functions. Target is the accumulated pilot clone (week-1 + week-2
+accepted diffs committed as base); one canary task per run with
+operator accumulation between runs, per the week-1 rule.
+
+**Week-3 outcome (2026-12-16):** 2 of 3 tasks accepted first-turn
+with the cloud producer (classification, weighted average);
+the test-writing task was rejected in two runs — the model
+unpacks `sicaklik_araligi`'s dict return as a tuple, a stable
+semantic error imports alone don't fix. Retries stopped;
+recorded in EVIDENCE-UPDATE §60.
+
 ## Kill / pause criteria
 
 - Dry mechanics require code changes beyond config/backlog edits →
