@@ -1500,6 +1500,11 @@ failure mode: test-file maintenance that requires touching the
 import block is beyond these models' current diff discipline,
 while additive feature functions (with the §47–49 repairs) pass.
 
+**PR flow:** branch `pilot/live-week2-coder` → PR #36. CI green
+including installed-smoke and the coverage gate — run 49713283546.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
+
 **Week-1 final live record:** LIVEW1-1 accepted (run 3, attempt 2),
 LIVEW1-2 accepted (run 7, attempt 1), LIVEW1-3 rejected across
 three runs (9, 11, 12) with diffs preserved where produced.
