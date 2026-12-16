@@ -1448,3 +1448,8 @@ first-turn acceptance 1 of 3 tasks. Remaining limiting factor is
 model diff discipline at temperature 0.2 with an 8B local model,
 not pipeline mechanics — every rejection above was correctly
 measured and preserved as an artifact where a diff existed.
+
+**PR flow:** branch `fix/live-fewshot-prompt` → PR #34. CI green
+including installed-smoke and the coverage gate — run 49707192570.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
