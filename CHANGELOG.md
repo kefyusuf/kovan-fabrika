@@ -5,6 +5,8 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 
 ## [Unreleased]
 
+## [0.3.4] — 2026-12-16
+
 ### Changed
 - **Release provenance to SLSA Build L3 (ADR-F16):** the release
   workflow now gets provenance from the isolated
