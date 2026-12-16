@@ -1781,3 +1781,29 @@ every clone verified clean after each run.
 including installed-smoke and the coverage gate — run 49805310079.
 Merged under branch protection (ADR-F15) with the maintainer's
 merge-on-green decision.
+
+---
+
+## 61. Week-3 retry with explicit return shape: chain completes 3/3 · December 16, 2026
+
+**Retry design:** same LIVEW3-3 task, but the backlog text now
+spells out the return shape verbatim — `sicaklik_araligi` returns
+a dict `{'min':…,'max':…,'fark':…}`; assertions must use
+`sonuc['min']` field access, no tuple unpacking; import line must
+be updated. Contract test pins the retry backlog's shape and
+phrasing.
+
+**Run `livew3-retry1` (cloud producer, accumulated base): accepted
+on attempt 1 in ~14 s.** Policy/tests/provenance/review/eval all
+OK; diff updates imports and adds six kelvin/median/range test
+methods using dict field access exactly as specified; clone clean
+afterwards; completed file appended by the run itself. Week-3
+live record final: 3 of 3 chained tasks accepted (features
+first-turn ×2, test-writing first-turn after explicit-shape
+specification). The week-1/2/3 live chains are each fully
+accepted: 3/3, 3/3 (cloud), 3/3 (cloud).
+
+**PR flow:** branch `pilot/live-week3-retry` → PR #48. CI green
+including installed-smoke and the coverage gate — run 49806992415.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
