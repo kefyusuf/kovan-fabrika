@@ -68,6 +68,9 @@ jobs:
     with:
       base64-subjects: ${{ needs.build.outputs.hashes }}
       upload-assets: false
+      # SHA pin can't use the fetch-by-tag path (builder ref must
+      # be refs/tags/vX.Y.Z); compile from the pinned source.
+      compile-generator: true
 
   release:
     needs: [build, provenance]

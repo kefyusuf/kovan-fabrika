@@ -129,6 +129,13 @@ class ReleaseWorkflowTest(unittest.TestCase):
             data["jobs"]["provenance"]["permissions"]["contents"], "write"
         )
         self.assertEqual(data["jobs"]["provenance"]["with"]["upload-assets"], False)
+        # SHA-pinned refs fail the generator's fetch-by-tag builder
+        # lookup ("Invalid ref ... Expected refs/tags/vX.Y.Z", run
+        # 49812432342); compile-generator builds from the pinned
+        # source instead, keeping the SHA pin.
+        self.assertEqual(
+            data["jobs"]["provenance"]["with"]["compile-generator"], True
+        )
         self.assertIn("workflow_dispatch", trigger)
         self.assertIn("refs/tags/", data["jobs"]["release"]["if"])
         self.assertIn("gh release create", text)
