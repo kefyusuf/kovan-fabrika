@@ -1564,6 +1564,11 @@ evidence (diffs preserved, clone clean). Week-2 chain remains at
 0 of 3 accepted; the limiting factor is local-model diff context
 fidelity, not pipeline mechanics.
 
+**PR flow:** branch `fix/gate-signal-notes` → PR #38. CI green
+including installed-smoke and the coverage gate — run 49716335196.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
+
 **PR flow:** branch `pilot/live-week2` → PR #37. CI green
 including installed-smoke and the coverage gate — run 49714977131
 (first two runs failed on a miscounted test total and on the
