@@ -112,6 +112,16 @@ correctness beyond the gates (existing suite + 90-case eval stay
 green) is spot-checked by the operator with direct value probes,
 recorded in the evidence log.
 
+**Week-2 outcome (2026-12-16):** chain 0 of 3 — LIVEW2-1 rejected
+in runs 13–15 across both local models (fabricated/omitted context
+lines, one live provenance rejection that isolated replay could
+not reproduce; §52–§54). Retries stopped on purpose: four
+consecutive diffs failed on context fidelity despite recount,
+relocation, line numbers and prompt examples — a model-capability
+boundary, not pipeline mechanics. Week 3 candidates: a
+stronger/cloud producer for feature tasks, or accept the local
+ceiling and keep live runs to smoke-level verification.
+
 ## Kill / pause criteria
 
 - Dry mechanics require code changes beyond config/backlog edits →
