@@ -5,6 +5,8 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 
 ## [Unreleased]
 
+## [0.3.3] — 2026-12-16
+
 ### Added
 - **Live pilot week 3 (cloud):** feature-only backlog against the
   accumulated clone — classification and weighted-average helpers
