@@ -1802,3 +1802,8 @@ live record final: 3 of 3 chained tasks accepted (features
 first-turn ×2, test-writing first-turn after explicit-shape
 specification). The week-1/2/3 live chains are each fully
 accepted: 3/3, 3/3 (cloud), 3/3 (cloud).
+
+**PR flow:** branch `pilot/live-week3-retry` → PR #48. CI green
+including installed-smoke and the coverage gate — run 49806992415.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
