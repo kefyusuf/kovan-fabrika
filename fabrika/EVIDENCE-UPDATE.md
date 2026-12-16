@@ -1514,3 +1514,32 @@ across two models failing at the same import step is a capability
 boundary, not variance. Week-2 candidates recorded in `PILOT.md`:
 split test tasks from feature tasks, or a stronger/cloud model
 for test-editing work.
+
+---
+
+## 52. Hunk missing-side rebuild and week-2 run 1 · December 16, 2026
+
+**Repair:** model diffs sometimes omit the `+start,count` side of a
+hunk header entirely (`@@ -10,3 @@`), which recount passed through
+unchanged and `git apply` reads as a corrupt patch (diagnosed from
+the preserved run-4 diff). The hunk regex now accepts the missing
+side and rebuilds it from the relocated old start plus cumulative
+delta.
+
+**Live week-2 run 1** (coder producer, accumulated clone,
+`--model-timeout 300`): LIVEW2-1 (median helper) rejected —
+attempt 1's diff does not apply on the accumulated base; attempt 2
+applies and passes the real tests in isolation but was rejected
+live at the provenance gate, while the identical diff measures
+provenance-clean in isolation. The discrepancy cannot be post-hoc
+resolved because gate signals (`uyum_not`) are not persisted —
+the same diagnostics gap as §39, one level down. LIVEW2-2/3 never
+proposed; clone clean; both diffs preserved. Week-2 continues
+after this slice; retrying unchanged was not pursued.
+
+**PR flow:** branch `pilot/live-week2` → PR #37. CI green
+including installed-smoke and the coverage gate — run 49714977131
+(first two runs failed on a miscounted test total and on the
+week-2 backlog file itself not being committed — both caught by
+CI and fixed in-branch). Merged under branch protection (ADR-F15)
+with the maintainer's merge-on-green decision.

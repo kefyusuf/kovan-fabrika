@@ -1,0 +1,31 @@
+# KOVAN live pilot backlog (week 2) — feature-only tasks.
+#
+# Week 1 lesson (§49-51): local 8B models handle additive feature
+# functions but reproducibly fail test-file edits (import lines).
+# Week 2 therefore contains only sicaklik.py feature additions;
+# test-writing stays human/cloud work. Target: the accumulated
+# pilot clone (LIVEW1-1 + LIVEW1-2 committed), see PILOT.md.
+
+isler:
+  - id: LIVEW2-1
+    baslik: "sicaklik.py'ye medyan_hesapla(degerler: list[float]) -> float fonksiyonu ekle: bos listede ValueError firlatir; tek sayida ortadaki degeri, cift sayida ortadaki ikisinin ortalamasini dondurur; tek satirlik docstring ekle"
+    sinif: C2
+    loc: 60
+    oncelik: 1
+    dokunur: ["sicaklik.py"]
+
+  - id: LIVEW2-2
+    baslik: "sicaklik.py'ye fahrenheit_kelvin(f: float) -> float fonksiyonu ekle: fahrenheit_celsius ve kelvin_celsius fonksiyonlarini kullanarak F degerini Kelvin'e cevirir; tek satirlik docstring ekle"
+    sinif: C2
+    loc: 40
+    oncelik: 1
+    bagimlilik: [LIVEW2-1]
+    dokunur: ["sicaklik.py"]
+
+  - id: LIVEW2-3
+    baslik: "sicaklik.py'ye sicaklik_araligi(degerler: list[float]) -> dict fonksiyonu ekle: bos listede ValueError firlatir; {'min': en_kucuk, 'max': en_buyuk, 'fark': en_buyuk-en_kucuk} dondurur; tek satirlik docstring ekle"
+    sinif: C2
+    loc: 60
+    oncelik: 2
+    bagimlilik: [LIVEW2-2]
+    dokunur: ["sicaklik.py"]

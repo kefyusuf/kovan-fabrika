@@ -98,6 +98,20 @@ feature tasks in the backlog, or a stronger/cloud model for
 test-editing work; feature-function tasks are proven viable
 locally end to end.
 
+## Week 2 live (started 2026-12-16)
+
+Feature-only backlog (`loop/pilot-live-week2-backlog.yaml`): three
+additive `sicaklik.py` tasks in a chain (median, fahrenheit→kelvin,
+range dict). No test-file edits — week 1 proved local 8B models
+omit import updates there (§51). Producer is `qwen2.5-coder:7b`
+(coder-tuned, downloaded for week 2), reviewer stays
+`qwen2.5:7b-instruct`. Accumulation protocol from week 1 applies:
+one canary task per run, accepted diff committed to the clone
+between runs, completed file carries the live records. Feature
+correctness beyond the gates (existing suite + 90-case eval stay
+green) is spot-checked by the operator with direct value probes,
+recorded in the evidence log.
+
 ## Kill / pause criteria
 
 - Dry mechanics require code changes beyond config/backlog edits →

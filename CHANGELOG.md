@@ -21,7 +21,9 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
   context lines to proper space-prefixed form; `Loop` converts
   adapter exceptions into fail-closed candidates instead of
   crashing the run; `apply_patch` tries plain apply before the
-  `--unidiff-zero` fallback. Live week-1 run 3 accepted its first
+  `--unidiff-zero` fallback; hunk headers missing the `+side` are
+  rebuilt from the relocated old start plus cumulative delta.
+  Live week-1 run 3 accepted its first
   chained task end to end (all blocking gates OK).
 - **Live pilot week 1 (local model):** `pilot-live-backlog.yaml`
   (three chained additive tasks on a clone target) and the week-1
