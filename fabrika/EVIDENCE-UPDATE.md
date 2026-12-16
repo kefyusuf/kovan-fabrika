@@ -1695,3 +1695,8 @@ diff-context fidelity); the cloud producer accepted 3 of 3
 first-turn. The pipeline is producer-agnostic and verified; the
 remaining lever is purely which producer the maintainer pays for
 per task class.
+
+**PR flow:** branch `docs/week2-cloud-evidence` → PR #43. CI green
+including installed-smoke and the coverage gate — run 49799791577.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
