@@ -121,6 +121,14 @@ class ReleaseWorkflowTest(unittest.TestCase):
         self.assertEqual(
             data["jobs"]["provenance"]["permissions"]["id-token"], "write"
         )
+        # The generator's nested upload-assets job declares
+        # contents: write; GitHub validates that statically even
+        # with upload-assets: false (run 49812107220 startup
+        # failure), so the caller job must allow it.
+        self.assertEqual(
+            data["jobs"]["provenance"]["permissions"]["contents"], "write"
+        )
+        self.assertEqual(data["jobs"]["provenance"]["with"]["upload-assets"], False)
         self.assertIn("workflow_dispatch", trigger)
         self.assertIn("refs/tags/", data["jobs"]["release"]["if"])
         self.assertIn("gh release create", text)
