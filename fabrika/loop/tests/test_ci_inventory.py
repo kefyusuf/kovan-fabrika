@@ -113,7 +113,31 @@ class ReleaseWorkflowTest(unittest.TestCase):
         text = path.read_text(encoding="utf-8")
         self.assertIn("python -m build", text)
         self.assertIn("sbom.py", text)
-        self.assertIn("attest-build-provenance", text)
+        # SLSA L3 (ADR-F16): isolated generic generator, SHA-pinned,
+        # fed by base64 subjects computed in the build job.
+        self.assertIn("generator_generic_slsa3", text)
+        self.assertIn("base64-subjects", text)
+        self.assertNotIn("attest-build-provenance", text)
+        self.assertEqual(
+            data["jobs"]["provenance"]["permissions"]["id-token"], "write"
+        )
+        # The generator's nested upload-assets job declares
+        # contents: write; GitHub validates that statically even
+        # with upload-assets: false (run 49812107220 startup
+        # failure), so the caller job must allow it.
+        self.assertEqual(
+            data["jobs"]["provenance"]["permissions"]["contents"], "write"
+        )
+        self.assertEqual(data["jobs"]["provenance"]["with"]["upload-assets"], False)
+        # SHA-pinned refs fail the generator's fetch-by-tag builder
+        # lookup ("Invalid ref ... Expected refs/tags/vX.Y.Z", run
+        # 49812432342); compile-generator builds from the pinned
+        # source instead, keeping the SHA pin.
+        self.assertEqual(
+            data["jobs"]["provenance"]["with"]["compile-generator"], True
+        )
+        self.assertIn("workflow_dispatch", trigger)
+        self.assertIn("refs/tags/", data["jobs"]["release"]["if"])
         self.assertIn("gh release create", text)
         release_steps = data["jobs"]["release"]["steps"]
         create = next(s for s in release_steps if "gh release create" in s.get("run", ""))

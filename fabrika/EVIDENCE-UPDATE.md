@@ -1753,32 +1753,6 @@ merge-on-green decision.
 
 ---
 
-## 63. SLSA L3 evaluation (ADR-F16, proposed) · December 16, 2026
-
-**Current state:** releases v0.3.0–v0.3.3 carry Build L2
-provenance from `attest-build-provenance` (separate attest job;
-build job holds only `contents: read`), verified by
-`gh attestation verify` exit 0 on every published wheel. L2 does
-not isolate the signer from build steps.
-
-**Evaluation (ADR-F16, Proposed):** three options assessed —
-stay at L2 (explicit residual risk), adopt the
-`slsa-framework/slsa-github-generator` generic workflow
-(isolated reusable-workflow provenance over caller-supplied
-subject hashes; `id-token: write` + `actions: read` scoped to
-that job; our locked build job unchanged), or BYOB custom
-builder (rejected as disproportionate). Recommendation recorded
-in the ADR is option B in its own slice with a rehearsal tag,
-pending maintainer decision; no workflow was changed by this
-evaluation (§59–62 release evidence stands as-is).
-
-**PR flow:** branch `docs/slsa-l3-evaluation` → PR #51. CI green
-including installed-smoke and the coverage gate — run 49810537359.
-Merged under branch protection (ADR-F15) with the maintainer's
-merge-on-green decision. ADR-F16 remains Proposed.
-
----
-
 ## 60. Live week-3 record: features pass, test-writing does not · December 16, 2026
 
 **Setup:** cloud producer (`deepseek-chat`), local reviewer,
@@ -1849,5 +1823,89 @@ Published: https://github.com/kefyusuf/kovan-fabrika/releases/tag/v0.3.3
 
 **PR flow:** branch `docs/release-evidence-v033` → PR #50. CI green
 including installed-smoke and the coverage gate — run 49809166838.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
+
+---
+
+## 63. SLSA L3 evaluation (ADR-F16, proposed) · December 16, 2026
+
+**Current state:** releases v0.3.0–v0.3.3 carry Build L2
+provenance from `attest-build-provenance` (separate attest job;
+build job holds only `contents: read`), verified by
+`gh attestation verify` exit 0 on every published wheel. L2 does
+not isolate the signer from build steps.
+
+**Evaluation (ADR-F16, Proposed):** three options assessed —
+stay at L2 (explicit residual risk), adopt the
+`slsa-framework/slsa-github-generator` generic workflow
+(isolated reusable-workflow provenance over caller-supplied
+subject hashes; `id-token: write` + `actions: read` scoped to
+that job; our locked build job unchanged), or BYOB custom
+builder (rejected as disproportionate). Recommendation recorded
+in the ADR is option B in its own slice with a rehearsal tag,
+pending maintainer decision; no workflow was changed by this
+evaluation (§59–62 release evidence stands as-is).
+
+**PR flow:** branch `docs/slsa-l3-evaluation` → PR #51. CI green
+including installed-smoke and the coverage gate — run 49810537359.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision. ADR-F16 remains Proposed.
+
+---
+
+## 64. SLSA L3 implemented: isolated generic generator (ADR-F16 option B) · December 16, 2026
+
+**Decision:** the maintainer adopted option B from §63. ADR-F16
+is now Accepted on the implemented terms below. (Section-order
+note: §63 was inserted after §59 by mistake in PR #51; it has
+been moved to its numeric place, after §62, in this slice.)
+
+**Implementation** (`.github/workflows/release.yml`): the locked
+build job is unchanged and now also emits base64 sha256 subjects
+(wheel + sdist) as a job output. A new `provenance` job calls
+`generator_generic_slsa3.yml` pinned by commit SHA `f7dd8c54…`
+(v2.1.0); the release job (tags only, unchanged
+`contents: write`) downloads both the dist and provenance
+artifacts and attaches everything via `gh release create`.
+`workflow_dispatch` rehearses build + provenance without
+releasing (release job gated to `refs/tags/`).
+
+**Two rehearsal failures, diagnosed from annotations/logs:**
+(1) run 49812107220 startup failure — the generator's nested
+`upload-assets` job declares `contents: write` and GitHub
+validates that statically even with `upload-assets: false`;
+the caller job now allows `contents: write` (the nested job
+stays skipped; the release job attaches the artifact).
+(2) run 49812432342 — `Invalid ref: f7dd8c54… Expected
+refs/tags/vX.Y.Z`: the fetch-by-tag builder path cannot use a
+SHA pin, so `compile-generator: true` builds the generator
+from the pinned source (`git checkout <sha>` + `go build`)
+inside the isolated job. Both behaviors are pinned by
+`test_ci_inventory`.
+
+**Successful rehearsal run 49812922806** (`workflow_dispatch`
+on the branch): build ✓, detect-env ✓, generator ✓ (1m22s,
+compile path), final ✓; upload-assets and release skipped by
+design. Independently verified from the downloaded artifacts:
+`multiple.intoto.jsonl` is a Sigstore bundle (1 DSSE signature,
+certificate + tlog entries) with predicateType
+`https://slsa.dev/provenance/v0.2`, builder id
+`…/generator_generic_slsa3.yml@f7dd8c54…`, config source =
+caller repo at `a6264c5…` with entry point
+`.github/workflows/release.yml`, and subjects whose sha256
+values match the dist artifact exactly (wheel `c87a0e49…`,
+sdist `d233de3b…`).
+
+**Effect:** from the next tagged release, assets gain
+`multiple.intoto.jsonl` alongside wheel/sdist/SBOM/SHA256SUMS,
+signed inside the isolated reusable workflow rather than by a
+job adjacent to the build. Verification for new releases is
+the subject cross-check (as above) plus slsa-verifier where
+available; the `gh attestation verify` evidence in §30/§44/
+§59/§62 remains valid for v0.3.0–v0.3.3 only.
+
+**PR flow:** branch `fix/slsa-l3-generator` → PR #52. CI green
+including installed-smoke and the coverage gate — run 49819946524.
 Merged under branch protection (ADR-F15) with the maintainer's
 merge-on-green decision.

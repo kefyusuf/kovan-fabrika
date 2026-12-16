@@ -1,12 +1,15 @@
 name: release
 
-# Tag-driven release (issue #9 slice 3): build wheel+sdist, generate
-# the SBOM, attach SLSA build provenance (Build L2), and publish a
-# GitHub Release. Nothing is published to a package index.
+# Tag-driven release (issue #9 slice 3; SLSA L3 per ADR-F16): build
+# wheel+sdist with locked tools, generate SBOM + checksums, produce
+# isolated-builder SLSA provenance via the pinned generic generator,
+# and publish a GitHub Release. Nothing is published to an index.
+# workflow_dispatch rehearses build+provenance without releasing.
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,6 +20,8 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+    outputs:
+      hashes: ${{ steps.subjects.outputs.hashes }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,6 +30,7 @@ jobs:
       - name: Install locked build tools
         run: pip install -r fabrika/requirements-ci.lock
       - name: Verify tag matches package version
+        if: startsWith(github.ref, 'refs/tags/')
         run: |
           tag="${GITHUB_REF_NAME#v}"
           version="$(python -c "import tomllib; print(tomllib.load(open('fabrika/pyproject.toml','rb'))['project']['version'])")"
@@ -39,30 +45,36 @@ jobs:
       - name: Checksums
         working-directory: dist
         run: sha256sum kovan_fabrika-* sbom.json > SHA256SUMS
+      - name: Hash subjects (SLSA)
+        id: subjects
+        working-directory: dist
+        run: |
+          echo "hashes=$(sha256sum kovan_fabrika-* | base64 -w0)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist
 
-  attest:
+  provenance:
     needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # contents: write is required by the generator's nested
+    # upload-assets job declaration (skipped at runtime via
+    # upload-assets: false); GitHub validates it statically.
     permissions:
       id-token: write
-      contents: read
-      attestations: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist
-      - uses: actions/attest-build-provenance@v2
-        with:
-          subject-path: "dist/kovan_fabrika-*"
+      actions: read
+      contents: write
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@f7dd8c54c2067bafc12ca7a55595d5ee9b75204a
+    with:
+      base64-subjects: ${{ needs.build.outputs.hashes }}
+      upload-assets: false
+      # SHA pin can't use the fetch-by-tag path (builder ref must
+      # be refs/tags/vX.Y.Z); compile from the pinned source.
+      compile-generator: true
 
   release:
-    needs: [build, attest]
+    needs: [build, provenance]
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -72,11 +84,15 @@ jobs:
         with:
           name: dist
           path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.provenance.outputs.provenance-name }}
+          path: dist
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            dist/kovan_fabrika-* dist/sbom.json dist/SHA256SUMS \
+            dist/* \
             --title "kovan-fabrika $GITHUB_REF_NAME" --generate-notes
