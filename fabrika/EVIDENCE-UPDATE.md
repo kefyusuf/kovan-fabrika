@@ -1700,3 +1700,27 @@ per task class.
 including installed-smoke and the coverage gate — run 49799791577.
 Merged under branch protection (ADR-F15) with the maintainer's
 merge-on-green decision.
+
+---
+
+## 58. Compliance local-import false positive; W1-3 cloud acceptance · December 16, 2026
+
+**Cloud rerun diagnosis:** the first cloud LIVEW1-3 attempts
+produced clean diffs (imports updated, methods placed correctly,
+real tests passing) and were still rejected — at provenance:
+`izin listesinde olmayan üçüncü taraf import: sicaklik`. The
+compliance signal excluded only stdlib and allowlisted imports,
+with no repo-local module exemption, so any diff touching a local
+import line was a false-positive foreign-import rejection.
+
+**Fix:** `signal()` now derives local module roots from the target
+repo (file stems + package directories, skipping runtime/output
+dirs) and excludes them from the foreign check — the same local
+definition the SBOM scan uses. Unit-tested with a repo-local
+import-line diff (red first).
+
+**Rerun (run `livew1-cloud2`, same accumulated clone): LIVEW1-3
+accepted on attempt 1** — policy/tests/provenance/review/eval all
+OK — completing the week-1 chain at 3 of 3 accepted live tasks
+(W1-1 local run 3, W1-2 local accumulated run 7, W1-3 cloud).
+Full suite Ran 256 tests OK; ruff/mypy clean.
