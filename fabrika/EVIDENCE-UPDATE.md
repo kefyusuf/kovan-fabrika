@@ -1727,5 +1727,26 @@ Full suite Ran 256 tests OK; ruff/mypy clean.
 
 **PR flow:** branch `fix/compliance-local-imports` → PR #44. CI
 green including installed-smoke and the coverage gate — run
-49801551518. Merged under branch protection (ADR-F15) with the
+49801551518.
+
+ Merged under branch protection (ADR-F15) with the
 maintainer's merge-on-green decision.
+---
+
+## 59. Release v0.3.2 · December 16, 2026
+
+Version bump PR #45 (0.3.1 → 0.3.2; CHANGELOG restructured so
+post-0.3.1 entries — compliance fix, gate signal notes, few-shot
+prompt, live robustness, week-1 live pilot — sit under `[0.3.2]`
+instead of inside the released `[0.3.1]` section), then tag
+`v0.3.2` on the merge commit. Release run 49802934751 succeeded
+(build → attest → release): assets verified by download — wheel
+sha256 `42034b71…`, sdist `b94f8656…`, sbom `e71a3802…`, all
+matching `SHA256SUMS`; SBOM lists kovan-fabrika 0.3.2 + pyyaml
+6.0.5; `gh attestation verify` exits 0 (SLSA Build L2).
+Published: https://github.com/kefyusuf/kovan-fabrika/releases/tag/v0.3.2
+
+**PR flow:** branch `docs/release-evidence-v032` → PR #46. CI green
+including installed-smoke and the coverage gate — run 49803363607.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
