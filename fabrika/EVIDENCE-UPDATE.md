@@ -1772,6 +1772,11 @@ in the ADR is option B in its own slice with a rehearsal tag,
 pending maintainer decision; no workflow was changed by this
 evaluation (§59–62 release evidence stands as-is).
 
+**PR flow:** branch `docs/slsa-l3-evaluation` → PR #51. CI green
+including installed-smoke and the coverage gate — run 49810537359.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision. ADR-F16 remains Proposed.
+
 ---
 
 ## 60. Live week-3 record: features pass, test-writing does not · December 16, 2026
