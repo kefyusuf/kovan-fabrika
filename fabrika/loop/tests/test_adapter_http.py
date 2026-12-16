@@ -115,6 +115,7 @@ class ServerTest(unittest.TestCase):
                 m["content"] for m in _Handler.last_body["messages"] if m["role"] == "system"
             )
             self.assertIn("--- a/<dosya>", system)
+            self.assertIn("import satirlarini da guncelle", system)
             self.assertIn("@@ -3,3 +3,3 @@", system)
             self.assertIn("+    return x + 2", system)
             self.assertGreaterEqual(int(_Handler.last_body["max_tokens"]), 4096)

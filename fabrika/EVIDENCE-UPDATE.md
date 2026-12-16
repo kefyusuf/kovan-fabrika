@@ -1484,3 +1484,28 @@ would make `apply_patch` refuse, correctly).
 including installed-smoke and the coverage gate — run 49711282153.
 Merged under branch protection (ADR-F15) with the maintainer's
 merge-on-green decision.
+
+---
+
+## 51. Week-1 closeout retries: coder model and the import rule · December 16, 2026
+
+**Coder model run (run 11):** `qwen2.5-coder:7b` (pulled locally)
+produced structurally clean test diffs for LIVEW1-3 on both
+attempts — and both omitted the import update, failing the real
+test run with NameError. **Import-rule run (run 12):** the system
+prompt gained rule (7) — update import lines when using new names
+(locked by a prompt assertion) — and the coder model still omitted
+it on both attempts. Two different local 8B models, same stable
+failure mode: test-file maintenance that requires touching the
+import block is beyond these models' current diff discipline,
+while additive feature functions (with the §47–49 repairs) pass.
+
+**Week-1 final live record:** LIVEW1-1 accepted (run 3, attempt 2),
+LIVEW1-2 accepted (run 7, attempt 1), LIVEW1-3 rejected across
+three runs (9, 11, 12) with diffs preserved where produced.
+Chain acceptance 2/3; first-turn acceptance 1/3 tasks. Retrying
+W1-3 further was stopped on purpose: four consecutive attempts
+across two models failing at the same import step is a capability
+boundary, not variance. Week-2 candidates recorded in `PILOT.md`:
+split test tasks from feature tasks, or a stronger/cloud model
+for test-editing work.

@@ -90,10 +90,13 @@ tree missing its prerequisite.
 
 **Week-1 outcome (2026-12-16):** 2 of 3 chained tasks accepted live
 (LIVEW1-1, LIVEW1-2); LIVEW1-3 (test-writing) rejected across
-three runs — the model omits import updates for new names and
-misplaces methods. Recorded in EVIDENCE-UPDATE §45–§50. Week 2
-candidates: a coder-tuned local model for test-editing tasks, or
-splitting test tasks from feature tasks in the backlog.
+five runs, including two with the coder-tuned
+`qwen2.5-coder:7b` and an explicit prompt import rule — both
+models omit import-line updates for new names. Recorded in
+EVIDENCE-UPDATE §45–§51. Week 2 candidates: split test tasks from
+feature tasks in the backlog, or a stronger/cloud model for
+test-editing work; feature-function tasks are proven viable
+locally end to end.
 
 ## Kill / pause criteria
 
