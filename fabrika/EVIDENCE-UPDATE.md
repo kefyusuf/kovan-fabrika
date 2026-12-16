@@ -1537,6 +1537,33 @@ the same diagnostics gap as §39, one level down. LIVEW2-2/3 never
 proposed; clone clean; both diffs preserved. Week-2 continues
 after this slice; retrying unchanged was not pursued.
 
+---
+
+## 53. Gate signal notes in the ledger; week-2 run 2 · December 16, 2026
+
+**Gap:** §52's live provenance rejection could not be diagnosed
+from artifacts because gate details were generic (`başarısız`)
+while the producing layer's notes (`uyum_not`, `tests_not`,
+`eval_not`, reviewer rationale) lived only in memory.
+
+**Fix:** `Loop._run_gate` now appends the relevant signal note to
+failing gate details (tests ← `tests_not`/`not`, provenance ←
+`uyum_not`, eval ← `eval_not`, review ← `inceleme_gerekce`),
+persisted in ledger decision records and reports. Unit-tested for
+tests and provenance notes.
+
+**Live week-2 run 2** (coder producer, accumulated base,
+`--model-timeout 300`): LIVEW2-1 rejected on both attempts, and
+the ledger now shows why — `uygulanamaz: patch failed` on both:
+attempt 1's context omits the `# muhafaza: eval v1` line that
+follows `ortalama` in the accumulated file; attempt 2's context
+sequence likewise does not exist in the file. Header recount and
+relocation cannot repair fabricated or omitted context lines;
+these are correctly fail-closed rejections with full artifact
+evidence (diffs preserved, clone clean). Week-2 chain remains at
+0 of 3 accepted; the limiting factor is local-model diff context
+fidelity, not pipeline mechanics.
+
 **PR flow:** branch `pilot/live-week2` → PR #37. CI green
 including installed-smoke and the coverage gate — run 49714977131
 (first two runs failed on a miscounted test total and on the

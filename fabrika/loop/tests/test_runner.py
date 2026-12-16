@@ -302,6 +302,32 @@ class LedgerTests(LoopTestCase):
         self.assertIn("tahrif", reason)
 
 
+class GateSignalNotesTest(LoopTestCase):
+    """Gate failure details in the ledger must carry the signal notes."""
+
+    def _gate_detail(self, report, gate: str) -> str:
+        decision = report.decisions[-1]
+        found = [g for g in decision.gates if g.gate == gate]
+        self.assertTrue(found, decision.gates)
+        return found[0].detail
+
+    def test_tests_failure_carries_note(self):
+        tasks = [Task("T1", "is")]
+        _, report = self.run_loop(
+            tasks,
+            {"T1": [cand("T1", tests=False, tests_not="uygulanamaz: patch failed")]},
+        )
+        self.assertIn("uygulanamaz: patch failed", self._gate_detail(report, "tests"))
+
+    def test_provenance_failure_carries_uyum_note(self):
+        tasks = [Task("T1", "is")]
+        _, report = self.run_loop(
+            tasks,
+            {"T1": [cand("T1", provenance=False, uyum_not="kopya suphesi: skor 0.95")]},
+        )
+        self.assertIn("kopya suphesi", self._gate_detail(report, "provenance"))
+
+
 class DiffArtifactTest(LoopTestCase):
     """Every proposed diff lands in the run dir for post-hoc diagnosis."""
 

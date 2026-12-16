@@ -30,7 +30,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, ClassVar, Protocol
 
 # --------------------------------------------------------------------------
 # Change classes (ADR-F08)
@@ -509,7 +509,31 @@ class Loop:
                 break  # fail-fast: stop at the first blocking gate
         return results
 
+    _NOTE_KEYS: ClassVar[dict[str, tuple[str, ...]]] = {
+        "tests": ("tests_not", "not"),
+        "provenance": ("uyum_not",),
+        "eval": ("eval_not",),
+        "review": ("inceleme_gerekce",),
+    }
+
     def _run_gate(self, gate: GateSpec, candidate: Candidate) -> GateResult:
+        result = self._run_gate_inner(gate, candidate)
+        if not result.ok:
+            # Persist the producing layer's note in the ledger detail so
+            # failures stay diagnosable from artifacts alone (§52).
+            for key in self._NOTE_KEYS.get(gate.name, ()):
+                note = str(candidate.signals.get(key, "")).strip()
+                if note:
+                    result = GateResult(
+                        result.gate,
+                        result.ok,
+                        result.blocking,
+                        f"{result.detail} ({note[:200]})",
+                    )
+                    break
+        return result
+
+    def _run_gate_inner(self, gate: GateSpec, candidate: Candidate) -> GateResult:
         if gate.name == "policy":
             hit = [
                 path
