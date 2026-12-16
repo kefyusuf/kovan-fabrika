@@ -22,7 +22,7 @@
 | [F13](#adr-f13) | Project identity: KOVAN brand + kovan-fabrika namespace | Accepted |
 | [F14](#adr-f14) | Gate decision order is the configured order; measurement collection is separate | Accepted |
 | [F15](#adr-f15) | Protect main with required checks; no index publishing yet | Accepted |
-| [F16](#adr-f16) | Move release provenance to an isolated builder (SLSA L3)? | Proposed |
+| [F16](#adr-f16) | Move release provenance to an isolated builder (SLSA L3)? | Accepted |
 
 ---
 
@@ -472,7 +472,8 @@ publishing to an index before trusted-publishing setup exists.
 ## ADR-F16
 ### Move release provenance to an isolated builder (SLSA L3)?
 
-**Status:** Proposed · **Date:** 2026-12-16 (evaluation; not yet adopted)
+**Status:** Accepted · **Date:** 2026-12-16 (option B adopted by
+the maintainer and implemented; see Decision)
 
 **Context.** Releases v0.3.0–v0.3.3 carry SLSA Build L2 provenance
 via `actions/attest-build-provenance` in a separate job that has
@@ -503,18 +504,29 @@ steps cannot reach.
 - **C. BYOB custom builder.** Full control, highest effort —
   disproportionate for a single-maintainer Python package.
 
-**Recommendation (not yet adopted):** option B, in its own slice,
-with the release workflow rehearsed on a test tag before any
-production tag. Staying at L2 (A) remains acceptable and honest
-if the maintainer judges the residual risk proportionate; what
-is not acceptable is claiming L3 while still on A.
+**Decision (maintainer, 2026-12-16):** option B adopted and
+implemented. The generator is pinned by commit SHA
+(`f7dd8c54…`, v2.1.0) with `compile-generator: true`: the
+fetch-by-tag path rejects a SHA ref (`Invalid ref … Expected
+refs/tags/vX.Y.Z`, rehearsal run 49812432342), so the builder is
+compiled from the pinned source instead. The caller job grants
+`id-token: write` + `actions: read` + `contents: write`; the
+last is required statically by the generator's nested
+upload-assets job even with `upload-assets: false` (startup
+failure run 49812107220) — that job stays skipped and the
+release job attaches the provenance artifact itself. Rehearsal
+run 49812922806 (workflow_dispatch) succeeded end to end; the
+downloaded `multiple.intoto.jsonl` carries predicate
+`https://slsa.dev/provenance/v0.2`, builder id
+`…/generator_generic_slsa3.yml@f7dd8c54…`, the caller commit as
+config source, and subjects matching the dist hashes exactly
+(evidence §64).
 
-**Consequences if adopted.** Release workflow gains a subjects-
-hashing step and a provenance job calling the pinned generator;
-verification changes to the generator's predicate
-(`gh attestation verify --predicate-type
-https://slsa.dev/provenance/v1` against the uploaded assets).
-**Rejected.** Claiming L3 on the current setup; BYOB (C) now.
+**Consequences.** From the next tagged release, assets include
+`multiple.intoto.jsonl`; verification is the subject-sha256
+cross-check against the release assets (and slsa-verifier where
+available). `gh attestation verify` (L2) applies to v0.3.0–v0.3.3
+only. **Rejected.** Claiming L3 on the old setup; BYOB (C) now.
 
 ---
 
@@ -528,6 +540,7 @@ https://slsa.dev/provenance/v1` against the uploaded assets).
 | 2026-12-15 | F14 accepted — gate decision order = gates.yaml order (docs reconciled, no semantic change); decision vs measurement collection distinguished |
 | 2026-12-15 | F15 accepted — main protected by required checks (no review requirement solo); index publishing deferred |
 | 2026-12-16 | F16 proposed — SLSA L3 via isolated generic generator (evaluation only; adoption pending maintainer decision) |
+| 2026-12-16 | F16 accepted — option B implemented (SHA-pinned generic generator, compiled from source; rehearsal run 49812922806) |
 | — | F07 is counted "partial" until Airlock's T1 model is measured |
 | — | F09's price table will be updated monthly |
 | — | F12 will be revisited on the first real task (v0.2) |

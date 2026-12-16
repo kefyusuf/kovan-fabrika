@@ -5,6 +5,14 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 
 ## [Unreleased]
 
+### Changed
+- **Release provenance to SLSA Build L3 (ADR-F16):** the release
+  workflow now gets provenance from the isolated
+  `slsa-github-generator` generic workflow (SHA-pinned, compiled
+  from source) instead of `attest-build-provenance` (L2). Tagged
+  releases from the next version carry `multiple.intoto.jsonl`
+  among their assets. Evidence §64.
+
 ## [0.3.3] — 2026-12-16
 
 ### Added
