@@ -8,6 +8,12 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 ## [0.3.1] — 2026-12-15
 
 ### Added
+- **Gate signal notes persisted in the ledger:** failing gate
+  details now carry the producing layer's note (apply errors,
+  compliance/copy suspicion, eval findings, reviewer rationale),
+  so live rejections are diagnosable from run artifacts alone.
+  Week-2 run 2 used this to attribute both rejections to
+  inapplicable diffs (fabricated/omitted context lines).
 - **Few-shot diff example in the live prompt:** the adapter system
   prompt now carries a canonical unified-diff example and an
   explicit "copy context lines verbatim, invent none" rule. With
