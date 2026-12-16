@@ -7,7 +7,10 @@
 KOVAN accepts software tasks under explicit capacity accounting, pushes every
 change through a fixed gate sequence (policy → lint → types → tests → provenance → review → eval → cost), separates the producer from the approver, and
 records every decision with evidence in a tamper-checked ledger. Dry mode is
-fully offline (zero tokens); live mode uses your own API key (BYOK).
+fully offline (zero tokens); live mode uses your own endpoint and key (BYOK) —
+local OpenAI-compatible servers (Ollama, LM Studio) work with a dummy key.
+Releases are tag-driven GitHub Releases (wheel + sdist, SPDX SBOM, checksums,
+SLSA provenance); latest: v0.3.1.
 
 ## Quick start
 
@@ -25,11 +28,11 @@ Full setup and the fresh-clone note: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 | Document | Content |
 |---|---|
-| [fabrika/SYSTEM.md](fabrika/SYSTEM.md) | v2 system definition: 3 lines, component table, 255 tests |
+| [fabrika/SYSTEM.md](fabrika/SYSTEM.md) | v2 system definition: 3 lines, component table, 252 tests |
 | [fabrika/PILOT.md](fabrika/PILOT.md) | Dry pilot protocol: real backlog, daily loop, exit criteria |
 | [fabrika/README.md](fabrika/README.md) | The 6 principles (İ1–İ6), file map, setup |
 | [fabrika/ADR.md](fabrika/ADR.md) | Architecture decision records (F01–F15) |
-| [fabrika/EVIDENCE-UPDATE.md](fabrika/EVIDENCE-UPDATE.md) | Evidence log (§1–§21) |
+| [fabrika/EVIDENCE-UPDATE.md](fabrika/EVIDENCE-UPDATE.md) | Evidence log (§1–§55) |
 | [CHANGELOG.md](CHANGELOG.md) | Release history (SemVer) |
 
 ## Norms
@@ -39,8 +42,8 @@ Full setup and the fresh-clone note: [CONTRIBUTING.md](CONTRIBUTING.md).
   human decision.
 - **Fail-closed:** gates block on doubt; verification never runs on a dirty
   git tree.
-- **Evidence:** every run produces a ledger (JSONL), an SBOM (SPDX 2.3), and a
-  night-status record.
+- **Evidence:** every run produces a ledger (JSONL), an SBOM (SPDX 2.3,
+  versions from the hashed lockfile), proposed diffs, and a night-status record.
 
 Security disclosure: [SECURITY.md](SECURITY.md) — never use public issues.
 

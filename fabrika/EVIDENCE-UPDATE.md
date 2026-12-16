@@ -1643,3 +1643,23 @@ local coder model) — a maintainer decision, not another retry.
 including installed-smoke and the coverage gate — run 49718889062.
 Merged under branch protection (ADR-F15) with the maintainer's
 merge-on-green decision.
+
+---
+
+## 56. README refresh · December 16, 2026
+
+While the maintainer locates a cloud API key for the week-2 rerun,
+both READMEs were audited against current reality and corrected:
+test count 255 → the measured 252 (the §47 breakdown correction
+had left the root README map line stale), evidence range §1–§21 →
+§1–§55, ADR range → F01–F15, live mode now documents local
+OpenAI-compatible endpoints with a dummy key, releases
+(tag-driven, latest v0.3.1) are stated up front, and the inner
+README's status table no longer claims "no real model connection /
+no eval set" (live adapter + frozen 90-case eval are proven,
+§38–55) — cost measurement is honestly marked partial.
+
+**PR flow:** branch `docs/readme-refresh` → PR #42. CI green
+including installed-smoke and the coverage gate — run 49772276557.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
