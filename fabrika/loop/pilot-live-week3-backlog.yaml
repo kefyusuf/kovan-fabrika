@@ -1,0 +1,28 @@
+# KOVAN live pilot backlog (week 3) — feature + test tasks on the
+# accumulated pilot clone (week-1 + week-2 accepted diffs committed).
+# Producer: cloud deepseek-chat (BYOK); reviewer: local
+# qwen2.5:7b-instruct. See fabrika/PILOT.md "Week 3 live".
+
+isler:
+  - id: LIVEW3-1
+    baslik: "sicaklik.py'ye sicaklik_sinifi(c: float) -> str fonksiyonu ekle: c < 0 ise 'soguk', 0 <= c < 100 ise 'normal', c >= 100 ise 'sicak' dondurur; tek satirlik docstring ekle"
+    sinif: C2
+    loc: 60
+    oncelik: 1
+    dokunur: ["sicaklik.py"]
+
+  - id: LIVEW3-2
+    baslik: "sicaklik.py'ye agirlikli_ortalama(degerler: list[float], agirliklar: list[float]) -> float fonksiyonu ekle: listeler bossa veya uzunluklari farkliysa ValueError firlatir; agirlik toplami sifirsa ValueError firlatir; tek satirlik docstring ekle"
+    sinif: C2
+    loc: 80
+    oncelik: 1
+    bagimlilik: [LIVEW3-1]
+    dokunur: ["sicaklik.py"]
+
+  - id: LIVEW3-3
+    baslik: "tests/test_sicaklik.py'ye medyan_hesapla, fahrenheit_kelvin ve sicaklik_araligi icin testler ekle: medyan tek/cift sayida dogru degeri, fahrenheit_kelvin 32F=273.15K ve 212F=373.15K, sicaklik_araligi min/max/fark degerlerini dogrular; import satirina yeni isimleri ekle"
+    sinif: C1
+    loc: 80
+    oncelik: 2
+    bagimlilik: [LIVEW3-2]
+    dokunur: ["tests/test_sicaklik.py"]

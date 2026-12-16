@@ -19,6 +19,7 @@ from kovan import backlog_oku
 PILOT_BACKLOG = Path(__file__).resolve().parent.parent / "pilot-backlog.yaml"
 LIVE_BACKLOG = Path(__file__).resolve().parent.parent / "pilot-live-backlog.yaml"
 WEEK2_BACKLOG = Path(__file__).resolve().parent.parent / "pilot-live-week2-backlog.yaml"
+WEEK3_BACKLOG = Path(__file__).resolve().parent.parent / "pilot-live-week3-backlog.yaml"
 
 
 class PilotBacklogTest(unittest.TestCase):
@@ -48,6 +49,19 @@ class PilotBacklogTest(unittest.TestCase):
         ids = {i.id for i in items}
         chained = [i for i in items if any(d in ids for d in i.bagimlilik)]
         self.assertTrue(chained, "week-2 backlog needs a dependency chain")
+
+    def test_week3_backlog_shape(self):
+        items = backlog_oku(WEEK3_BACKLOG)
+        self.assertGreaterEqual(len(items), 3)
+        allowed = {"sicaklik.py", "tests/test_sicaklik.py"}
+        for item in items:
+            self.assertTrue(
+                all(t in allowed for t in item.dokunur),
+                f"{item.id} touches beyond the sample module: {item.dokunur}",
+            )
+        ids = {i.id for i in items}
+        chained = [i for i in items if any(d in ids for d in i.bagimlilik)]
+        self.assertTrue(chained, "week-3 backlog needs a dependency chain")
 
     def test_pilot_backlog_has_a_dependency_chain(self):
         items = backlog_oku(PILOT_BACKLOG)

@@ -5,6 +5,12 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 
 ## [Unreleased]
 
+### Added
+- **Live pilot week 3 (cloud):** feature-only backlog against the
+  accumulated clone — classification and weighted-average helpers
+  accepted first-turn with the cloud producer; the test-writing
+  task was rejected twice (dict return unpacked as tuple) and
+  retries stopped as a stable model limit. Evidence §60.
 
 ## [0.3.2] — 2026-12-16
 
