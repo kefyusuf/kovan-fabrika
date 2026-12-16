@@ -1479,3 +1479,8 @@ pilot-clone commits — merging them into this repo remains a
 separate human step, as does any live run against this repo
 itself (its dirty-by-design worktree with retained `(2)` copies
 would make `apply_patch` refuse, correctly).
+
+**PR flow:** branch `docs/week1-closeout` → PR #35. CI green
+including installed-smoke and the coverage gate — run 49711282153.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
