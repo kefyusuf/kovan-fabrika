@@ -1575,3 +1575,37 @@ fidelity, not pipeline mechanics.
 including installed-smoke and the coverage gate — run 49716335196.
 Merged under branch protection (ADR-F15) with the maintainer's
 merge-on-green decision.
+
+---
+
+## 54. Week-2 closeout: the local-model diff-fidelity ceiling · December 16, 2026
+
+**Run 15 (coder producer, accumulated base):** LIVEW2-1 rejected
+on both attempts, and gate signal notes (§53) now show why
+directly in the ledger: attempt 1 — `patch failed: sicaklik.py:12`
+(context omits the `# muhafaza: eval v1` line following `ortalama`
+in the accumulated file); attempt 2 — the same class of failure
+corroborated by the persisted diff (a context line missing its
+leading space truncates recount's hunk body). Runs 13–15 across
+two local 8B models produced four inapplicable diffs for this one
+additive function; recount, relocation, line-numbered context,
+few-shot format and the import rule are all in place and
+unit-proven — the remaining failures are fabricated or omitted
+context lines, which no header repair can invent.
+
+**Week-2 record:** 0 of 3 chained tasks accepted; LIVEW2-2/3 never
+proposed. Retries stopped deliberately after run 15 (three runs,
+same failure class). Pilot state is consistent: completed file
+holds only the two genuine live acceptances (LIVEW1-1/2), the
+clone is clean, and every produced diff is preserved under
+`runs/livew*/diffs/`. The pipeline — capacity, gates, measurement,
+provenance, review, persistence, recovery — is verified end to
+end live; the ceiling is the local models' diff fidelity on
+multi-feature accumulated files. Week-3 levers, in order: cloud
+producer (BYOK decision), stronger local coder model, or
+single-function tasks with smaller context surfaces.
+
+**PR flow:** branch `docs/week2-closeout` → PR #40. CI green
+including installed-smoke and the coverage gate — run 49717776974.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
