@@ -10,7 +10,7 @@ records every decision with evidence in a tamper-checked ledger. Dry mode is
 fully offline (zero tokens); live mode uses your own endpoint and key (BYOK) —
 local OpenAI-compatible servers (Ollama, LM Studio) work with a dummy key.
 Releases are tag-driven GitHub Releases (wheel + sdist, SPDX SBOM, checksums,
-SLSA provenance); latest: v0.3.1.
+SLSA L3 provenance since v0.3.4); latest: v0.3.4.
 
 ## Quick start
 
