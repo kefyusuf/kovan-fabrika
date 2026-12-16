@@ -1936,3 +1936,8 @@ builder (SLSA Build L3, ADR-F16); `gh attestation verify` (L2)
 remains the verification path for v0.3.0–v0.3.3 only. README
 release line updated to v0.3.4 / L3.
 Published: https://github.com/kefyusuf/kovan-fabrika/releases/tag/v0.3.4
+
+**PR flow:** branch `docs/release-evidence-v034` → PR #54. CI green
+including installed-smoke and the coverage gate — run 49823749932.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
