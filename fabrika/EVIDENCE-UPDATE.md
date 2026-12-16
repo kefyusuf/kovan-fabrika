@@ -1638,3 +1638,8 @@ clean. The pipeline side (recount, relocation, CRLF/zero-context
 apply, gates, persistence, recovery) is verified; closing the
 remaining gap needs a stronger producer (cloud BYOK or a larger
 local coder model) — a maintainer decision, not another retry.
+
+**PR flow:** branch `docs/week2-fresh-trial` → PR #41. CI green
+including installed-smoke and the coverage gate — run 49718889062.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
