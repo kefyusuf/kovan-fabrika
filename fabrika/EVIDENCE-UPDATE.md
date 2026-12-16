@@ -1658,3 +1658,8 @@ OpenAI-compatible endpoints with a dummy key, releases
 README's status table no longer claims "no real model connection /
 no eval set" (live adapter + frozen 90-case eval are proven,
 §38–55) — cost measurement is honestly marked partial.
+
+**PR flow:** branch `docs/readme-refresh` → PR #42. CI green
+including installed-smoke and the coverage gate — run 49772276557.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
