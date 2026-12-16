@@ -22,6 +22,7 @@
 | [F13](#adr-f13) | Project identity: KOVAN brand + kovan-fabrika namespace | Accepted |
 | [F14](#adr-f14) | Gate decision order is the configured order; measurement collection is separate | Accepted |
 | [F15](#adr-f15) | Protect main with required checks; no index publishing yet | Accepted |
+| [F16](#adr-f16) | Move release provenance to an isolated builder (SLSA L3)? | Proposed |
 
 ---
 
@@ -468,6 +469,55 @@ publishing to an index before trusted-publishing setup exists.
 
 ---
 
+## ADR-F16
+### Move release provenance to an isolated builder (SLSA L3)?
+
+**Status:** Proposed · **Date:** 2026-12-16 (evaluation; not yet adopted)
+
+**Context.** Releases v0.3.0–v0.3.3 carry SLSA Build L2 provenance
+via `actions/attest-build-provenance` in a separate job that has
+`id-token: write` while the build job has only `contents: read`
+(verified: `gh attestation verify` exits 0 on the published
+wheels). L2 binds artifacts to workflow + commit; it does not
+isolate the signer from the build steps — a compromised build job
+could produce malicious artifacts and receive perfectly valid L2
+provenance for them. L3 additionally requires an isolated builder:
+provenance is generated and signed in an environment the build
+steps cannot reach.
+
+**Options considered.**
+
+- **A. Stay at L2 (status quo).** Zero cost, already verified on
+  four releases. Residual risk accepted explicitly.
+- **B. `slsa-framework/slsa-github-generator` generic workflow**
+  (`generator_generic_slsa3.yml`, pinned by SHA): the build job
+  emits base64-encoded sha256 subjects; provenance is generated
+  and signed inside the reusable workflow (isolated from caller
+  build steps, invocation fetched from the GitHub API), with
+  `id-token: write` + `actions: read` on that job only. Unlike
+  ecosystem builders it does not run the build, so our build job
+  (locked pip installs) stays as-is. SLSA lists the generic
+  generator as L3-capable; exact predicate types and verify
+  commands must be rechecked against the pinned version at
+  implementation time.
+- **C. BYOB custom builder.** Full control, highest effort —
+  disproportionate for a single-maintainer Python package.
+
+**Recommendation (not yet adopted):** option B, in its own slice,
+with the release workflow rehearsed on a test tag before any
+production tag. Staying at L2 (A) remains acceptable and honest
+if the maintainer judges the residual risk proportionate; what
+is not acceptable is claiming L3 while still on A.
+
+**Consequences if adopted.** Release workflow gains a subjects-
+hashing step and a provenance job calling the pinned generator;
+verification changes to the generator's predicate
+(`gh attestation verify --predicate-type
+https://slsa.dev/provenance/v1` against the uploaded assets).
+**Rejected.** Claiming L3 on the current setup; BYOB (C) now.
+
+---
+
 ## Decision log
 
 | Date | Event |
@@ -477,6 +527,7 @@ publishing to an index before trusted-publishing setup exists.
 | 2026-11-18 | F13 revision note — README.en.md was folded into README.md; the English framing lives in README.md |
 | 2026-12-15 | F14 accepted — gate decision order = gates.yaml order (docs reconciled, no semantic change); decision vs measurement collection distinguished |
 | 2026-12-15 | F15 accepted — main protected by required checks (no review requirement solo); index publishing deferred |
+| 2026-12-16 | F16 proposed — SLSA L3 via isolated generic generator (evaluation only; adoption pending maintainer decision) |
 | — | F07 is counted "partial" until Airlock's T1 model is measured |
 | — | F09's price table will be updated monthly |
 | — | F12 will be revisited on the first real task (v0.2) |
