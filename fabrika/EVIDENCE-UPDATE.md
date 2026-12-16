@@ -1909,3 +1909,35 @@ available; the `gh attestation verify` evidence in §30/§44/
 including installed-smoke and the coverage gate — run 49819946524.
 Merged under branch protection (ADR-F15) with the maintainer's
 merge-on-green decision.
+
+---
+
+## 65. Release v0.3.4: first L3-provenance release · December 16, 2026
+
+Version bump PR #53 (0.3.3 → 0.3.4; CHANGELOG restructured so the
+SLSA L3 change sits under `[0.3.4]`), then tag `v0.3.4` on the
+merge commit `210573d…`. Release run 49822933144 succeeded on the
+new workflow: build ✓ → provenance (isolated generic generator,
+compiled from the SHA pin) ✓ → release ✓; upload-assets skipped
+by design.
+
+Assets verified by download: wheel sha256 `b4779cab…`, sdist
+`96e9f88c…`, sbom `bc778482…`, all matching `SHA256SUMS`; SBOM
+lists kovan-fabrika 0.3.4 + pyyaml 6.0.5. New asset
+`multiple.intoto.jsonl` verified independently: Sigstore bundle
+(1 DSSE signature, certificate + tlog entries), predicateType
+`https://slsa.dev/provenance/v0.2`, builder id
+`…/generator_generic_slsa3.yml@f7dd8c54…`, config source
+`refs/tags/v0.3.4` at `210573d…` (= the tagged commit),
+buildInvocationID `49822933144-1`, and both subject sha256 values
+equal to the downloaded assets and to `SHA256SUMS`. This is the
+first release whose provenance is signed inside an isolated
+builder (SLSA Build L3, ADR-F16); `gh attestation verify` (L2)
+remains the verification path for v0.3.0–v0.3.3 only. README
+release line updated to v0.3.4 / L3.
+Published: https://github.com/kefyusuf/kovan-fabrika/releases/tag/v0.3.4
+
+**PR flow:** branch `docs/release-evidence-v034` → PR #54. CI green
+including installed-smoke and the coverage gate — run 49823749932.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
