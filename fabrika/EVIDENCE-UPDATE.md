@@ -1453,3 +1453,34 @@ measured and preserved as an artifact where a diff existed.
 including installed-smoke and the coverage gate — run 49707192570.
 Merged under branch protection (ADR-F15) with the maintainer's
 merge-on-green decision.
+
+---
+
+## 50. Live week-1 closeout: W1-3 retries exhausted · December 16, 2026
+
+**Run 9:** LIVEW1-3 attempt 1 produced a diff adding kelvin test
+methods without the required imports — and its second hunk did not
+apply at all on an accumulated clone (context mismatch); attempt 2
+produced no parseable diff. Rejected fail-closed.
+
+**Run 10:** both attempts produced diffs, both correctly rejected:
+attempt 1 again omits the import update for the new kelvin names
+(NameError under the real test run); attempt 2 misplaces the new
+methods after the `unittest.main()` guard. Clone clean afterwards
+both times; every diff preserved under `runs/livew1-9|10/diffs/`.
+
+**Week-1 live record (final):** 2 of 3 chained tasks accepted
+(LIVEW1-1 in run 3 attempt 2, LIVEW1-2 in run 7 attempt 1);
+first-turn acceptance 1 of 3. Retrying W1-3 beyond two further
+attempts was stopped deliberately: the failure mode is stable
+(model does not maintain import lists when editing test files),
+not variance. The accepted diffs live only as run artifacts and
+pilot-clone commits — merging them into this repo remains a
+separate human step, as does any live run against this repo
+itself (its dirty-by-design worktree with retained `(2)` copies
+would make `apply_patch` refuse, correctly).
+
+**PR flow:** branch `docs/week1-closeout` → PR #35. CI green
+including installed-smoke and the coverage gate — run 49711282153.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
