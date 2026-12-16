@@ -124,7 +124,7 @@ class ReleaseWorkflowTest(unittest.TestCase):
     def test_package_version_matches_changelog_release(self):
         with PYPROJECT.open("rb") as fh:
             version = tomllib.load(fh)["project"]["version"]
-        self.assertEqual(version, "0.3.1")
+        self.assertEqual(version, "0.3.2")
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         match = re.search(r"(?m)^## \[(\d+\.\d+\.\d+)\]", changelog)
         self.assertIsNotNone(match, "CHANGELOG must have a released version heading")

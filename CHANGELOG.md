@@ -5,7 +5,8 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 
 ## [Unreleased]
 
-## [0.3.1] — 2026-12-15
+
+## [0.3.2] — 2026-12-16
 
 ### Fixed
 - **Compliance local-module false positive:** the provenance gate
@@ -48,6 +49,9 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
   diff whose hunk counts were wrong, so nothing was accepted and
   the dependent tasks correctly waited — timeout configurability
   and hunk recount are the follow-up slice. Evidence §45.
+## [0.3.1] — 2026-12-15
+
+### Added
 - **eval_run error-path tests:** invalid repo, empty set, runner
   timeout, missing/malformed runner output and CLI exit codes are
   now covered (eval_run 69% → 98%); product total stays 92% and the
