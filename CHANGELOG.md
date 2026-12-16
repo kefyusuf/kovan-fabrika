@@ -10,7 +10,10 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
   accumulated clone — classification and weighted-average helpers
   accepted first-turn with the cloud producer; the test-writing
   task was rejected twice (dict return unpacked as tuple) and
-  retries stopped as a stable model limit. Evidence §60.
+  retries stopped as a stable model limit. Evidence §60. An
+  explicit-shape retry backlog (dict fields spelled out in the task
+  text) was then accepted first-turn with the cloud producer,
+  completing the week-3 chain at 3 of 3. Evidence §61.
 
 ## [0.3.2] — 2026-12-16
 

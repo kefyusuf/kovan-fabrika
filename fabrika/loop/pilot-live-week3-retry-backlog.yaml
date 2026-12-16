@@ -1,0 +1,13 @@
+# KOVAN live pilot week-3 retry (single task) — explicit return shape.
+# Week-3 runs 9-10 failed because the model unpacked the dict return
+# of sicaklik_araligi as a tuple (§60). This retry spells the shape
+# out in the task text; acceptance is measured the same way.
+
+isler:
+  - id: LIVEW3-3
+    baslik: "tests/test_sicaklik.py'ye medyan_hesapla, fahrenheit_kelvin ve sicaklik_araligi icin testler ekle: sicaklik_araligi bir sozluk dondurur {'min': en_kucuk, 'max': en_buyuk, 'fark': en_buyuk-en_kucuk}; assertlerde sonuc['min']/sonuc['max']/sonuc['fark'] alan erisimi kullan, tuple unpack yapma; import satirina yeni isimleri ekle"
+    sinif: C1
+    loc: 80
+    oncelik: 1
+    bagimlilik: [LIVEW3-2]
+    dokunur: ["tests/test_sicaklik.py"]

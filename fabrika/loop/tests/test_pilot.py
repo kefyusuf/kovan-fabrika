@@ -20,6 +20,9 @@ PILOT_BACKLOG = Path(__file__).resolve().parent.parent / "pilot-backlog.yaml"
 LIVE_BACKLOG = Path(__file__).resolve().parent.parent / "pilot-live-backlog.yaml"
 WEEK2_BACKLOG = Path(__file__).resolve().parent.parent / "pilot-live-week2-backlog.yaml"
 WEEK3_BACKLOG = Path(__file__).resolve().parent.parent / "pilot-live-week3-backlog.yaml"
+WEEK3_RETRY_BACKLOG = (
+    Path(__file__).resolve().parent.parent / "pilot-live-week3-retry-backlog.yaml"
+)
 
 
 class PilotBacklogTest(unittest.TestCase):
@@ -62,6 +65,15 @@ class PilotBacklogTest(unittest.TestCase):
         ids = {i.id for i in items}
         chained = [i for i in items if any(d in ids for d in i.bagimlilik)]
         self.assertTrue(chained, "week-3 backlog needs a dependency chain")
+
+    def test_week3_retry_backlog_single_task(self):
+        items = backlog_oku(WEEK3_RETRY_BACKLOG)
+        self.assertEqual(len(items), 1)
+        item = items[0]
+        self.assertEqual(item.dokunur, ("tests/test_sicaklik.py",))
+        # The retry spec must spell out the dict return shape.
+        self.assertIn("sozluk", item.baslik)
+        self.assertIn("tuple unpack", item.baslik)
 
     def test_pilot_backlog_has_a_dependency_chain(self):
         items = backlog_oku(PILOT_BACKLOG)
