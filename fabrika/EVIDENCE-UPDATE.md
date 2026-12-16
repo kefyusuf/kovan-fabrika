@@ -1724,3 +1724,8 @@ accepted on attempt 1** — policy/tests/provenance/review/eval all
 OK — completing the week-1 chain at 3 of 3 accepted live tasks
 (W1-1 local run 3, W1-2 local accumulated run 7, W1-3 cloud).
 Full suite Ran 256 tests OK; ruff/mypy clean.
+
+**PR flow:** branch `fix/compliance-local-imports` → PR #44. CI
+green including installed-smoke and the coverage gate — run
+49801551518. Merged under branch protection (ADR-F15) with the
+maintainer's merge-on-green decision.
