@@ -8,6 +8,12 @@ All dates UTC. This log tracks the `fabrika/` package (kovan-fabrika).
 ## [0.3.1] — 2026-12-15
 
 ### Added
+- **Few-shot diff example in the live prompt:** the adapter system
+  prompt now carries a canonical unified-diff example and an
+  explicit "copy context lines verbatim, invent none" rule. With
+  it, live week-1 run 7 accepted LIVEW1-2 on the first attempt
+  (accumulated pilot base); run 8's test-writing task produced no
+  parseable diff and was correctly rejected. Evidence §49.
 - **Live adapter robustness (week-1 follow-up):** `--model-timeout`
   (also `model_timeout` in user.yaml) drives both model and reviewer
   HTTP timeouts; the adapter recounts unified-diff hunk headers

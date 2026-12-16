@@ -1420,3 +1420,36 @@ in accumulation.
 including installed-smoke and the coverage gate — run 49672371974.
 Merged under branch protection (ADR-F15) with the maintainer's
 merge-on-green decision.
+---
+
+## 49. Few-shot diff prompt and week-1 completion · December 16, 2026
+
+**Prompt fix:** the adapter system prompt gained a canonical
+unified-diff example (`--- a/<file>` / `+++ b/<file>`, correct hunk
+counts, indented context) plus an explicit "copy context lines
+verbatim; invent none" rule, locked by a prompt-content assertion.
+Diagnosis behind it (§47–48): the local model miscounts hunk
+headers, drops indentation, and fabricates context lines —
+recount/relocation repairs counts and starts but cannot invent
+missing context.
+
+**Accumulated live pilot (runs 7–8):** run-3's accepted LIVEW1-1
+diff was committed to a fresh clone as pilot base and the
+completed file seeded with its live record. Run 7
+(`--canary 1`): LIVEW1-2 accepted on attempt 1 — clean insertion
+diff, all blocking gates OK — then accumulated the same way.
+Run 8: LIVEW1-3 (add tests for both kelvin functions) produced no
+parseable diff on either attempt (egress `ok` responses without
+usable JSON/diff), rejected fail-closed, clone clean.
+
+**Week-1 live record:** 2 of 3 chained tasks accepted
+(LIVEW1-1 attempt 2 in run 3, LIVEW1-2 attempt 1 in run 7);
+first-turn acceptance 1 of 3 tasks. Remaining limiting factor is
+model diff discipline at temperature 0.2 with an 8B local model,
+not pipeline mechanics — every rejection above was correctly
+measured and preserved as an artifact where a diff existed.
+
+**PR flow:** branch `fix/live-fewshot-prompt` → PR #34. CI green
+including installed-smoke and the coverage gate — run 49707192570.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
