@@ -1904,3 +1904,8 @@ job adjacent to the build. Verification for new releases is
 the subject cross-check (as above) plus slsa-verifier where
 available; the `gh attestation verify` evidence in §30/§44/
 §59/§62 remains valid for v0.3.0–v0.3.3 only.
+
+**PR flow:** branch `fix/slsa-l3-generator` → PR #52. CI green
+including installed-smoke and the coverage gate — run 49819946524.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
