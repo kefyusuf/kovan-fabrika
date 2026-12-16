@@ -37,7 +37,14 @@ SYSTEM_PROMPT = (
     "(4) yanitini SADECE JSON olarak ver: {\"diff\": \"...\", \"not\": \"...\"}. "
     "(5) Diff basliklari --- a/<dosya> ve +++ b/<dosya> biciminde olmali; "
     "@@ basliklarindaki satir baslangic ve sayi alanlarini eksiksiz hesapla; "
-    "diff satirlarindaki girintiyi (bosluklari) birebir koru."
+    "diff satirlarindaki girintiyi (bosluklari) birebir koru; "
+    "baglam satirlarini dosyadaki haliyle kopyala, olmayan satir uydurma. "
+    "Ornek gecerli diff:\n"
+    "--- a/dosya.py\n+++ b/dosya.py\n@@ -3,3 +3,3 @@\n"
+    " def ornek(x):\n"
+    "-    return x + 1\n"
+    "+    return x + 2\n"
+    "     # yorum\n"
 )
 
 
