@@ -88,6 +88,13 @@ For chained tasks (2 depends on 1), apply the accepted diffs from
 pilot base between runs, or the dependent task measures against a
 tree missing its prerequisite.
 
+**Week-1 outcome (2026-12-16):** 2 of 3 chained tasks accepted live
+(LIVEW1-1, LIVEW1-2); LIVEW1-3 (test-writing) rejected across
+three runs — the model omits import updates for new names and
+misplaces methods. Recorded in EVIDENCE-UPDATE §45–§50. Week 2
+candidates: a coder-tuned local model for test-editing tasks, or
+splitting test tasks from feature tasks in the backlog.
+
 ## Kill / pause criteria
 
 - Dry mechanics require code changes beyond config/backlog edits →
