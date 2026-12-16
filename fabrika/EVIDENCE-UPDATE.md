@@ -1776,3 +1776,8 @@ completed file carries all five live acceptances to date
 (LIVEW1-1/2/3, LIVEW3-1/2) with `mode: live`. Accepted diffs were
 accumulated onto the pilot clone and committed between runs;
 every clone verified clean after each run.
+
+**PR flow:** branch `pilot/live-week3` → PR #47. CI green
+including installed-smoke and the coverage gate — run 49805310079.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
