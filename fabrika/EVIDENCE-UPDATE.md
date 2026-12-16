@@ -1663,3 +1663,35 @@ no eval set" (live adapter + frozen 90-case eval are proven,
 including installed-smoke and the coverage gate — run 49772276557.
 Merged under branch protection (ADR-F15) with the maintainer's
 merge-on-green decision.
+
+---
+
+## 57. Cloud producer rerun: week-2 chain completes 3/3 first-turn · December 16, 2026
+
+**Setup:** maintainer supplied a DeepSeek API key (placed in the
+gitignored `.anahtar` by the operator; contents never displayed).
+Producer `deepseek-chat` @ `https://api.deepseek.com`, reviewer
+stays local `qwen2.5:7b-instruct` (different weights, no extra
+cost), accumulated pilot clone as target, same week-2 backlog and
+completed file as the local runs (§52).
+
+**Run `livew2-cloud1` (47 s): all three tasks accepted on attempt
+1** — LIVEW2-1 (median), LIVEW2-2 (fahrenheit→kelvin),
+LIVEW2-3 (range dict); policy/tests/provenance/review/eval all OK
+(eval 1.0 on the frozen 90-case set), lint/types/cost warning-only
+(no live signals, by profile design). Three egress-ok producer
+calls; completed file appended all three ids with `mode: live`;
+clone clean afterwards.
+
+**Independent verification:** applying the three persisted diffs
+sequentially onto a fresh accumulated clone succeeds; direct
+value probes pass (`medyan_hesapla([1,2,3,4]) == 2.5`,
+`fahrenheit_kelvin(32) == 273.15`, range dict exact, empty-list
+ValueError), and the accumulated suite stays green.
+
+**Comparison:** local 8B producers accepted 1 of 3 week-1 tasks
+and 0 of 3 week-2 tasks across seven runs (§51–55, mostly
+diff-context fidelity); the cloud producer accepted 3 of 3
+first-turn. The pipeline is producer-agnostic and verified; the
+remaining lever is purely which producer the maintainer pays for
+per task class.

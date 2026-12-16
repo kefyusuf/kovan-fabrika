@@ -122,6 +122,16 @@ boundary, not pipeline mechanics. Week 3 candidates: a
 stronger/cloud producer for feature tasks, or accept the local
 ceiling and keep live runs to smoke-level verification.
 
+**Cloud rerun (2026-12-16):** with a BYOK DeepSeek key
+(`deepseek-chat` @ `https://api.deepseek.com`, local
+`qwen2.5:7b-instruct` reviewer), all three week-2 tasks were
+accepted on the first attempt in 47 s total (run `livew2-cloud1`),
+against the accumulated clone base. Operator probes verified the
+new functions' values directly, and the accumulated suite stayed
+green. Local-vs-cloud week-2 record: 0/3 vs 3/3 first-turn —
+producer model choice, not pipeline mechanics, is the week-2
+limiter. Details in EVIDENCE-UPDATE §57.
+
 ## Kill / pause criteria
 
 - Dry mechanics require code changes beyond config/backlog edits →
