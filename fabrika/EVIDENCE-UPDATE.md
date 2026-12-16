@@ -1536,3 +1536,10 @@ resolved because gate signals (`uyum_not`) are not persisted —
 the same diagnostics gap as §39, one level down. LIVEW2-2/3 never
 proposed; clone clean; both diffs preserved. Week-2 continues
 after this slice; retrying unchanged was not pursued.
+
+**PR flow:** branch `pilot/live-week2` → PR #37. CI green
+including installed-smoke and the coverage gate — run 49714977131
+(first two runs failed on a miscounted test total and on the
+week-2 backlog file itself not being committed — both caught by
+CI and fixed in-branch). Merged under branch protection (ADR-F15)
+with the maintainer's merge-on-green decision.
