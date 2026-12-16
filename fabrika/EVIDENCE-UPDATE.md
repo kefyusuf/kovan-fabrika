@@ -1609,3 +1609,37 @@ single-function tasks with smaller context surfaces.
 including installed-smoke and the coverage gate — run 49717776974.
 Merged under branch protection (ADR-F15) with the maintainer's
 merge-on-green decision.
+
+---
+
+## 55. Fresh-clone single-task trial: accumulation was not the cause · December 16, 2026
+
+**Hypothesis tested:** week-2 rejections might come from the
+accumulated clone's hybrid file structure (kelvin functions and
+their test functions interleaved with `# muhafaza` markers).
+LIVEW2-1 was rerun alone (canary 1) against a fresh `ornek-repo`
+clone with the coder producer, no completed-file history.
+
+**Result: rejected again, both attempts inapplicable.** The
+ledger's signal notes show `patch failed: sicaklik.py:12` twice.
+Attempt 1's context inserts a blank line between `ortalama`'s
+return and the `# muhafaza: eval v1` marker that follows it in the
+file, so its old-side sequence exists nowhere and relocation
+correctly declines to move it; attempt 2 duplicates the marker
+comment inside the added block and rewrites `istatistik`'s median
+branch. The fresh file fails the same way the accumulated one
+did — the limiter is the local models' context fidelity around
+this file's marker comments, not accumulation complexity.
+
+**Week-2 final record:** 0 of 3 tasks accepted (LIVEW2-1 rejected
+in runs 13, 14, and fresh-clone 16; LIVEW2-2/3 never proposed).
+All diffs preserved under `runs/livew*/diffs/`; every clone left
+clean. The pipeline side (recount, relocation, CRLF/zero-context
+apply, gates, persistence, recovery) is verified; closing the
+remaining gap needs a stronger producer (cloud BYOK or a larger
+local coder model) — a maintainer decision, not another retry.
+
+**PR flow:** branch `docs/week2-fresh-trial` → PR #41. CI green
+including installed-smoke and the coverage gate — run 49718889062.
+Merged under branch protection (ADR-F15) with the maintainer's
+merge-on-green decision.
